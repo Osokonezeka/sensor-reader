@@ -77,18 +77,20 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
           );
         }
       }
-    } on Exception {
+    } on Exception catch (error) {
       if (!mounted || requestId != _historyRequestId) {
         return;
       }
       setState(() {
         _isLoadingHistory = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not load historical readings.'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Could not load historical readings: $error'),
+          ),
+        );
       return;
     }
 
@@ -132,15 +134,17 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
     if (historyService != null) {
       try {
         await historyService.saveNodeReadings(widget.gateway.id, updatedNode);
-      } on Exception {
+      } on Exception catch (error) {
         if (!mounted) {
           return;
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not save readings to local history.'),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('Could not save readings to local history: $error'),
+            ),
+          );
       }
       await _loadHistory();
     }

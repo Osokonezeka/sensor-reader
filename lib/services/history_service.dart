@@ -62,23 +62,35 @@ CREATE TABLE $syncStateTable (
 )
 ''';
 
-  final Database _db;
+  Database _db;
 
-  const SqfliteHistoryStore(this._db);
+  SqfliteHistoryStore(this._db);
 
-  static Future<SqfliteHistoryStore> open() async {
+  static Future<Database> _openDatabase() async {
     final databasesPath = await getDatabasesPath();
     final dbPath = p.join(databasesPath, databaseName);
-    final db = await openDatabase(
+    return openDatabase(
       dbPath,
       version: databaseVersion,
+      singleInstance: true,
       onCreate: (database, _) async {
         await database.execute(createReadingsTableSql);
         await database.execute(createReadingsIndexSql);
         await database.execute(createSyncStateTableSql);
       },
     );
+  }
+
+  static Future<SqfliteHistoryStore> open() async {
+    final db = await _openDatabase();
     return SqfliteHistoryStore(db);
+  }
+
+  Future<Database> _ensureOpen() async {
+    if (!_db.isOpen) {
+      _db = await _openDatabase();
+    }
+    return _db;
   }
 
   @override
@@ -86,7 +98,8 @@ CREATE TABLE $syncStateTable (
     String gatewayId,
     String nodeId,
   ) async {
-    final rows = await _db.query(
+    final db = await _ensureOpen();
+    final rows = await db.query(
       syncStateTable,
       columns: <String>['updated_at', 'seq'],
       where: 'gateway_id = ? AND node_id = ?',
@@ -103,7 +116,8 @@ CREATE TABLE $syncStateTable (
     required int updatedAt,
     required int seq,
   }) async {
-    await _db.insert(
+    final db = await _ensureOpen();
+    await db.insert(
       syncStateTable,
       <String, Object>{
         'gateway_id': gatewayId,
@@ -120,7 +134,8 @@ CREATE TABLE $syncStateTable (
     if (readings.isEmpty) {
       return;
     }
-    final batch = _db.batch();
+    final db = await _ensureOpen();
+    final batch = db.batch();
     for (final reading in readings) {
       batch.insert(readingsTable, reading.toMap());
     }
@@ -134,7 +149,8 @@ CREATE TABLE $syncStateTable (
     required int type,
     required int sinceMs,
   }) async {
-    final rows = await _db.query(
+    final db = await _ensureOpen();
+    final rows = await db.query(
       readingsTable,
       where: 'node_id = ? AND sensor_id = ? AND type = ? AND timestamp_ms >= ?',
       whereArgs: <Object>[nodeId, sensorId, type, sinceMs],
