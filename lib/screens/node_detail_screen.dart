@@ -193,60 +193,63 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _refresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(12),
-          children: <Widget>[
-            if (_refreshError != null)
-              Card(
-                color: Theme.of(context).colorScheme.errorContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(
-                    _refreshError!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onErrorContainer,
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+            children: <Widget>[
+              if (_refreshError != null)
+                Card(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      _refreshError!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onErrorContainer,
+                      ),
                     ),
                   ),
                 ),
+              _InfoCard(
+                title: 'Node & Gateway',
+                rows: <(String, String)>[
+                  ('Display Name', _displayName),
+                  ('Node ID', _node.nodeId),
+                  ('Gateway', widget.gateway.name),
+                  (
+                    'Gateway Address',
+                    '${widget.gateway.ip}:${widget.gateway.port}',
+                  ),
+                ],
               ),
-            _InfoCard(
-              title: 'Node & Gateway',
-              rows: <(String, String)>[
-                ('Display Name', _displayName),
-                ('Node ID', _node.nodeId),
-                ('Gateway', widget.gateway.name),
-                (
-                  'Gateway Address',
-                  '${widget.gateway.ip}:${widget.gateway.port}',
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            _InfoCard(
-              title: 'Telemetry',
-              rows: <(String, String)>[
-                (
-                  'Battery',
-                  '${_node.vbatV.toStringAsFixed(2)} V ($batteryPct%)',
-                ),
-                (
-                  'Signal (SNR)',
-                  '${_formatValue(_node.snrDb)} dB ($signalLabel)',
-                ),
-                ('RSSI', '${_formatValue(_node.rssiDbm)} dBm'),
-                ('Last Refresh', '${_node.ageS}s ago'),
-                ('Sequence (seq)', '${_node.seq}'),
-                ('Updated At', '${_node.updatedAt}'),
-              ],
-            ),
-            const SizedBox(height: 8),
-            _SensorsCard(sensors: _node.sensors),
-            const SizedBox(height: 8),
-            _buildHistorySection(),
-          ],
+              const SizedBox(height: 8),
+              _InfoCard(
+                title: 'Telemetry',
+                rows: <(String, String)>[
+                  (
+                    'Battery',
+                    '${_node.vbatV.toStringAsFixed(2)} V ($batteryPct%)',
+                  ),
+                  (
+                    'Signal (SNR)',
+                    '${_formatValue(_node.snrDb)} dB ($signalLabel)',
+                  ),
+                  ('RSSI', '${_formatValue(_node.rssiDbm)} dBm'),
+                  ('Last Refresh', '${_node.ageS}s ago'),
+                  ('Sequence (seq)', '${_node.seq}'),
+                  ('Updated At', '${_node.updatedAt}'),
+                ],
+              ),
+              const SizedBox(height: 8),
+              _SensorsCard(sensors: _node.sensors),
+              const SizedBox(height: 8),
+              _buildHistorySection(),
+            ],
+          ),
         ),
       ),
     );
