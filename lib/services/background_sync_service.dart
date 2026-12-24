@@ -45,14 +45,13 @@ Future<int> syncAllGateways({
 }
 
 Future<bool> runBackgroundSync() async {
-  HistoryService? historyService;
   final apiClient = ApiClient();
   try {
     final storageService = await StorageService.create();
     if (!storageService.isBackgroundSyncEnabled()) {
       return true;
     }
-    historyService = await HistoryService.open();
+    final historyService = await HistoryService.open();
     await syncAllGateways(
       storageService: storageService,
       apiClient: apiClient,
@@ -63,7 +62,6 @@ Future<bool> runBackgroundSync() async {
     return false;
   } finally {
     apiClient.close();
-    await historyService?.close();
   }
 }
 
