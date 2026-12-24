@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/gateway_config.dart';
@@ -10,80 +12,157 @@ import 'gateways_screen.dart';
 import 'node_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
+  static const Duration defaultRefreshInterval = Duration(seconds: 10);
+
   final StorageService storageService;
   final ApiClient? apiClient;
   final HistoryService? historyService;
+  final Duration refreshInterval;
 
   const HomeScreen({
     super.key,
     required this.storageService,
     this.apiClient,
     this.historyService,
+    this.refreshInterval = defaultRefreshInterval,
   });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final ApiClient _apiClient;
   late final bool _ownsApiClient;
 
+  Timer? _pollTimer;
+  bool _autoRefreshEnabled = true;
+  bool _isAppActive = true;
+  bool _isRouteActive = true;
+  bool _isRefreshing = false;
+
   List<GatewayConfig> _gateways = <GatewayConfig>[];
   Map<String, String> _aliases = <String, String>{};
-  List<GatewayNodesResult> _results = <GatewayNodesResult>[];
+  final Map<String, GatewayNodesResult> _successfulResults =
+      <String, GatewayNodesResult>{};
+  final Map<String, GatewayNodesResult> _failedResults =
+      <String, GatewayNodesResult>{};
+  DateTime? _lastUpdated;
   bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ownsApiClient = widget.apiClient == null;
     _apiClient = widget.apiClient ?? ApiClient();
     _refresh();
+    _syncPolling();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isAppActive = state == AppLifecycleState.resumed;
+    _syncPolling();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _stopPolling();
     if (_ownsApiClient) {
       _apiClient.close();
     }
     super.dispose();
   }
 
-  Future<void> _refresh() async {
-    final gateways = widget.storageService.loadGateways();
-    final aliases = widget.storageService.loadNodeAliases();
+  void _syncPolling() {
+    final shouldPoll = _autoRefreshEnabled && _isAppActive && _isRouteActive;
+    if (shouldPoll) {
+      _pollTimer ??= Timer.periodic(
+        widget.refreshInterval,
+        (_) => _refresh(isBackground: true),
+      );
+    } else {
+      _stopPolling();
+    }
+  }
 
+  void _stopPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = null;
+  }
+
+  void _toggleAutoRefresh() {
     setState(() {
-      _gateways = gateways;
-      _aliases = aliases;
-      _isLoading = gateways.isNotEmpty;
+      _autoRefreshEnabled = !_autoRefreshEnabled;
     });
+    _syncPolling();
+  }
 
-    if (gateways.isEmpty) {
+  Future<void> _refresh({bool isBackground = false}) async {
+    if (_isRefreshing) {
+      return;
+    }
+    _isRefreshing = true;
+
+    try {
+      final gateways = widget.storageService.loadGateways();
+      final aliases = widget.storageService.loadNodeAliases();
+
       setState(() {
-        _results = <GatewayNodesResult>[];
+        _gateways = gateways;
+        _aliases = aliases;
+        if (!isBackground && gateways.isNotEmpty) {
+          _isLoading = true;
+        }
+      });
+
+      if (gateways.isEmpty) {
+        setState(() {
+          _successfulResults.clear();
+          _failedResults.clear();
+          _isLoading = false;
+        });
+        return;
+      }
+
+      final results = await Future.wait(
+        gateways.map(_apiClient.fetchNodes),
+      );
+      if (!mounted) {
+        return;
+      }
+
+      await _saveHistory(results);
+      if (!mounted) {
+        return;
+      }
+
+      final activeIds = gateways.map((gateway) => gateway.id).toSet();
+      var anySuccess = false;
+
+      setState(() {
+        _successfulResults.removeWhere((id, _) => !activeIds.contains(id));
+        _failedResults.removeWhere((id, _) => !activeIds.contains(id));
+        for (final result in results) {
+          final id = result.gateway.id;
+          if (result.isSuccess) {
+            _successfulResults[id] = result;
+            _failedResults.remove(id);
+            anySuccess = true;
+          } else {
+            _failedResults[id] = result;
+          }
+        }
+        if (anySuccess) {
+          _lastUpdated = DateTime.now();
+        }
         _isLoading = false;
       });
-      return;
+    } finally {
+      _isRefreshing = false;
     }
-
-    final results = await Future.wait(
-      gateways.map(_apiClient.fetchNodes),
-    );
-    if (!mounted) {
-      return;
-    }
-
-    await _saveHistory(results);
-    if (!mounted) {
-      return;
-    }
-
-    setState(() {
-      _results = results;
-      _isLoading = false;
-    });
   }
 
   Future<void> _saveHistory(List<GatewayNodesResult> results) async {
@@ -114,6 +193,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openGatewaysScreen() async {
+    _isRouteActive = false;
+    _syncPolling();
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => GatewaysScreen(
@@ -125,10 +206,14 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) {
       return;
     }
+    _isRouteActive = true;
     await _refresh();
+    _syncPolling();
   }
 
   Future<void> _openNodeDetail(GatewayConfig gateway, Node node) async {
+    _isRouteActive = false;
+    _syncPolling();
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => NodeDetailScreen(
@@ -143,9 +228,11 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) {
       return;
     }
+    _isRouteActive = true;
     setState(() {
       _aliases = widget.storageService.loadNodeAliases();
     });
+    _syncPolling();
   }
 
   List<Widget> _buildContentItems() {
@@ -160,16 +247,25 @@ class _HomeScreenState extends State<HomeScreen> {
       ];
     }
 
-    final failedResults = _results.where((result) => !result.isSuccess);
     final nodeEntries = <(GatewayConfig, Node)>[];
-    for (final result in _results) {
+    for (final result in _successfulResults.values) {
       for (final node in result.nodes.values) {
         nodeEntries.add((result.gateway, node));
       }
     }
 
     final items = <Widget>[
-      for (final failed in failedResults)
+      if (_lastUpdated != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          child: Text(
+            'Last updated: ${_formatClockTime(_lastUpdated!)}',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
+        ),
+      for (final failed in _failedResults.values)
         _GatewayErrorBanner(result: failed, onRetry: _refresh),
     ];
 
@@ -177,7 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
       items.add(
         _EmptyState(
           icon: Icons.sensors_off,
-          message: failedResults.isNotEmpty
+          message: _failedResults.isNotEmpty
               ? 'No nodes could be loaded.'
               : 'No nodes returned by your gateways yet.',
           actionLabel: 'Retry',
@@ -203,11 +299,20 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final items = _buildContentItems();
+    final hasAnyData =
+        _successfulResults.isNotEmpty || _failedResults.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sensor Reader'),
         actions: <Widget>[
+          IconButton(
+            tooltip: _autoRefreshEnabled
+                ? 'Pause auto-refresh'
+                : 'Resume auto-refresh',
+            icon: Icon(_autoRefreshEnabled ? Icons.pause : Icons.play_arrow),
+            onPressed: _toggleAutoRefresh,
+          ),
           IconButton(
             tooltip: 'Gateways',
             icon: const Icon(Icons.router),
@@ -217,7 +322,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _refresh,
-        child: _isLoading && _results.isEmpty
+        child: _isLoading && !hasAnyData
             ? const Center(child: CircularProgressIndicator())
             : ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -311,4 +416,11 @@ class _EmptyState extends StatelessWidget {
       ),
     );
   }
+}
+
+String _formatClockTime(DateTime time) {
+  final h = time.hour.toString().padLeft(2, '0');
+  final m = time.minute.toString().padLeft(2, '0');
+  final s = time.second.toString().padLeft(2, '0');
+  return '$h:$m:$s';
 }
