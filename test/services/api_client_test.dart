@@ -118,4 +118,139 @@ void main() {
       expect(result.message, contains('Invalid'));
     });
   });
+
+  group('ApiClient.fetchNodes', () {
+    test('parses nodes from GET /api/nodes on HTTP 200', () async {
+      Uri? requestedUri;
+      const body = '''
+{
+  "nodes": {
+    "G0zwXV": {
+      "sensors": {
+        "jv11hk": [
+          {"unit": "", "type": 106, "raw": 6125, "value": 61.25}
+        ]
+      },
+      "age_s": 1,
+      "seq": 0,
+      "rssi_dbm": -79,
+      "updated_at": 4616,
+      "vbat_v": 4,
+      "snr_db": 12,
+      "node_id": "G0zwXV"
+    }
+  }
+}
+''';
+      final client = ApiClient(
+        client: MockClient((request) async {
+          requestedUri = request.url;
+          return http.Response(body, 200);
+        }),
+      );
+
+      final result = await client.fetchNodes(gateway);
+
+      expect(requestedUri.toString(), 'http://192.168.1.50:8080/api/nodes');
+      expect(result.isSuccess, isTrue);
+      expect(result.nodes, hasLength(1));
+
+      final node = result.nodes['G0zwXV']!;
+      expect(node.nodeId, 'G0zwXV');
+      expect(node.sensors['jv11hk']!.first.displayName, 'DS18B20');
+      expect(node.sensors['jv11hk']!.first.displayUnit, '°C');
+      expect(node.sensors['jv11hk']!.first.value, 61.25);
+    });
+
+    test('returns empty map when gateway returns no nodes', () async {
+      final client = ApiClient(
+        client: MockClient((_) async => http.Response('{"nodes":{}}', 200)),
+      );
+
+      final result = await client.fetchNodes(gateway);
+
+      expect(result.isSuccess, isTrue);
+      expect(result.nodes, isEmpty);
+    });
+
+    test('returns error when request times out', () async {
+      final client = ApiClient(
+        timeout: const Duration(milliseconds: 50),
+        client: MockClient((_) async {
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+          return http.Response('{"nodes":{}}', 200);
+        }),
+      );
+
+      final result = await client.fetchNodes(gateway);
+
+      expect(result.isSuccess, isFalse);
+      expect(result.nodes, isEmpty);
+      expect(result.errorMessage!.toLowerCase(), contains('timed out'));
+    });
+
+    test('returns error on non-200 HTTP response', () async {
+      final client = ApiClient(
+        client: MockClient((_) async => http.Response('error', 503)),
+      );
+
+      final result = await client.fetchNodes(gateway);
+
+      expect(result.isSuccess, isFalse);
+      expect(result.nodes, isEmpty);
+      expect(result.errorMessage, contains('503'));
+    });
+
+    test('returns error on malformed JSON payloads', () async {
+      for (final payload in <String>['{bad json', '[]', '{}']) {
+        final client = ApiClient(
+          client: MockClient((_) async => http.Response(payload, 200)),
+        );
+
+        final result = await client.fetchNodes(gateway);
+
+        expect(result.isSuccess, isFalse, reason: payload);
+        expect(result.nodes, isEmpty, reason: payload);
+        expect(
+          result.errorMessage!.toLowerCase(),
+          contains('invalid'),
+          reason: payload,
+        );
+      }
+    });
+
+    test('returns error on SocketException', () async {
+      final client = ApiClient(
+        client: MockClient((_) async {
+          throw const SocketException('Connection refused');
+        }),
+      );
+
+      final result = await client.fetchNodes(gateway);
+
+      expect(result.isSuccess, isFalse);
+      expect(result.errorMessage, contains('192.168.1.50:8080'));
+    });
+
+    test('rejects invalid gateway config without sending a request', () async {
+      var called = false;
+      final client = ApiClient(
+        client: MockClient((_) async {
+          called = true;
+          return http.Response('{"nodes":{}}', 200);
+        }),
+      );
+      const invalidGateway = GatewayConfig(
+        id: 'gw-bad',
+        name: 'Bad',
+        ip: '999.0.0.1',
+      );
+
+      final result = await client.fetchNodes(invalidGateway);
+
+      expect(called, isFalse);
+      expect(result.isSuccess, isFalse);
+      expect(result.errorMessage, contains('Invalid'));
+    });
+  });
 }
