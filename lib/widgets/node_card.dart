@@ -10,12 +10,14 @@ class NodeCard extends StatelessWidget {
   final Node node;
   final String gatewayName;
   final String? alias;
+  final VoidCallback? onTap;
 
   const NodeCard({
     super.key,
     required this.node,
     required this.gatewayName,
     this.alias,
+    this.onTap,
   });
 
   String get _displayName {
@@ -44,74 +46,82 @@ class NodeCard extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        _displayName,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          _displayName,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        gatewayName,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                        const SizedBox(height: 2),
+                        Text(
+                          gatewayName,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+                  Text(
+                    _formatAge(node.ageS),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (primaryReadings.isEmpty)
                 Text(
-                  _formatAge(node.ageS),
-                  style: theme.textTheme.bodySmall?.copyWith(
+                  'No primary readings available.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
+                )
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: primaryReadings
+                      .map((reading) => _ReadingHighlight(reading: reading))
+                      .toList(),
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (primaryReadings.isEmpty)
-              Text(
-                'No primary readings available.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              )
-            else
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: primaryReadings
-                    .map((reading) => _ReadingHighlight(reading: reading))
-                    .toList(),
+              const SizedBox(height: 12),
+              Row(
+                children: <Widget>[
+                  Icon(_batteryIcon(batteryPct), size: 18),
+                  const SizedBox(width: 4),
+                  Text('$batteryPct%'),
+                  const SizedBox(width: 16),
+                  Icon(
+                    Icons.signal_cellular_alt,
+                    size: 18,
+                    color: signalColor,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${_formatValue(node.snrDb)} dB',
+                    style: TextStyle(color: signalColor),
+                  ),
+                ],
               ),
-            const SizedBox(height: 12),
-            Row(
-              children: <Widget>[
-                Icon(_batteryIcon(batteryPct), size: 18),
-                const SizedBox(width: 4),
-                Text('$batteryPct%'),
-                const SizedBox(width: 16),
-                Icon(Icons.signal_cellular_alt, size: 18, color: signalColor),
-                const SizedBox(width: 4),
-                Text(
-                  '${_formatValue(node.snrDb)} dB',
-                  style: TextStyle(color: signalColor),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

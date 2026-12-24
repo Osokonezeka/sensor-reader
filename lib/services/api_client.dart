@@ -33,6 +33,20 @@ class GatewayNodesResult {
   bool get isSuccess => errorMessage == null;
 }
 
+class NodeResult {
+  final GatewayConfig gateway;
+  final Node? node;
+  final String? errorMessage;
+
+  const NodeResult({
+    required this.gateway,
+    this.node,
+    this.errorMessage,
+  });
+
+  bool get isSuccess => node != null && errorMessage == null;
+}
+
 class ApiClient {
   static const Duration defaultTimeout = Duration(seconds: 4);
   static const String statusEndpoint = '/api/status';
@@ -163,6 +177,69 @@ class ApiClient {
       return GatewayNodesResult(
         gateway: gateway,
         nodes: const <String, Node>{},
+        errorMessage: 'Invalid response format: ${error.message}',
+      );
+    }
+  }
+
+  Future<NodeResult> fetchNode(GatewayConfig gateway, String nodeId) async {
+    if (!gateway.isValid) {
+      return NodeResult(
+        gateway: gateway,
+        errorMessage: 'Invalid gateway IP address or port.',
+      );
+    }
+    if (nodeId.trim().isEmpty) {
+      return NodeResult(
+        gateway: gateway,
+        errorMessage: 'Node ID cannot be empty.',
+      );
+    }
+
+    final uri = Uri(
+      scheme: 'http',
+      host: gateway.ip,
+      port: gateway.port,
+      pathSegments: <String>['api', 'nodes', nodeId],
+    );
+
+    try {
+      final response = await _client.get(uri).timeout(timeout);
+      if (response.statusCode != HttpStatus.ok) {
+        return NodeResult(
+          gateway: gateway,
+          errorMessage: 'Gateway returned HTTP ${response.statusCode}.',
+        );
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) {
+        return NodeResult(
+          gateway: gateway,
+          errorMessage: 'Invalid response format from gateway.',
+        );
+      }
+
+      return NodeResult(gateway: gateway, node: Node.fromJson(decoded));
+    } on TimeoutException {
+      return NodeResult(
+        gateway: gateway,
+        errorMessage: 'Connection timed out after ${_formatTimeoutLabel()}.',
+      );
+    } on SocketException {
+      return NodeResult(
+        gateway: gateway,
+        errorMessage:
+            'Could not reach gateway at ${gateway.ip}:${gateway.port}.',
+      );
+    } on http.ClientException catch (error) {
+      return NodeResult(
+        gateway: gateway,
+        errorMessage: 'Network error: ${error.message}',
+      );
+    } on FormatException catch (error) {
+      return NodeResult(
+        gateway: gateway,
         errorMessage: 'Invalid response format: ${error.message}',
       );
     }

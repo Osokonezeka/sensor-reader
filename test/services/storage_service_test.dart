@@ -126,6 +126,13 @@ void main() {
       expect(storage.loadNodeAliases(), isEmpty);
     });
 
+    test('persists aliases across new StorageService instances', () async {
+      await storage.setNodeAlias('G0zwXV', 'Attic');
+      final reopened = await StorageService.create();
+
+      expect(reopened.loadNodeAliases(), <String, String>{'G0zwXV': 'Attic'});
+    });
+
     test('returns empty map for corrupted aliases JSON', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         StorageService.nodeAliasesKey: '["not", "a", "map"]',
