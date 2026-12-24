@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
 import '../models/gateway_config.dart';
+import '../models/node.dart';
 
 class GatewayStatusResult {
   final bool isOnline;
@@ -17,9 +19,24 @@ class GatewayStatusResult {
   });
 }
 
+class GatewayNodesResult {
+  final GatewayConfig gateway;
+  final Map<String, Node> nodes;
+  final String? errorMessage;
+
+  const GatewayNodesResult({
+    required this.gateway,
+    required this.nodes,
+    this.errorMessage,
+  });
+
+  bool get isSuccess => errorMessage == null;
+}
+
 class ApiClient {
   static const Duration defaultTimeout = Duration(seconds: 4);
   static const String statusEndpoint = '/api/status';
+  static const String nodesEndpoint = '/api/nodes';
 
   final http.Client _client;
   final bool _ownsClient;
@@ -31,6 +48,21 @@ class ApiClient {
   })  : _client = client ?? http.Client(),
         _ownsClient = client == null;
 
+  Uri _buildUri(GatewayConfig gateway, String path) {
+    return Uri(
+      scheme: 'http',
+      host: gateway.ip,
+      port: gateway.port,
+      path: path,
+    );
+  }
+
+  String _formatTimeoutLabel() {
+    return timeout.inSeconds >= 1
+        ? '${timeout.inSeconds} seconds'
+        : '${timeout.inMilliseconds} ms';
+  }
+
   Future<GatewayStatusResult> checkStatus(GatewayConfig gateway) async {
     if (!gateway.isValid) {
       return const GatewayStatusResult(
@@ -39,13 +71,7 @@ class ApiClient {
       );
     }
 
-    final uri = Uri(
-      scheme: 'http',
-      host: gateway.ip,
-      port: gateway.port,
-      path: statusEndpoint,
-    );
-
+    final uri = _buildUri(gateway, statusEndpoint);
     try {
       final response = await _client.get(uri).timeout(timeout);
       if (response.statusCode == HttpStatus.ok) {
@@ -61,12 +87,9 @@ class ApiClient {
         message: 'Gateway returned HTTP ${response.statusCode}.',
       );
     } on TimeoutException {
-      final durationLabel = timeout.inSeconds >= 1
-          ? '${timeout.inSeconds} seconds'
-          : '${timeout.inMilliseconds} ms';
       return GatewayStatusResult(
         isOnline: false,
-        message: 'Connection timed out after $durationLabel.',
+        message: 'Connection timed out after ${_formatTimeoutLabel()}.',
       );
     } on SocketException {
       return GatewayStatusResult(
@@ -82,6 +105,65 @@ class ApiClient {
       return const GatewayStatusResult(
         isOnline: false,
         message: 'Invalid gateway address or response format.',
+      );
+    }
+  }
+
+  Future<GatewayNodesResult> fetchNodes(GatewayConfig gateway) async {
+    if (!gateway.isValid) {
+      return GatewayNodesResult(
+        gateway: gateway,
+        nodes: const <String, Node>{},
+        errorMessage: 'Invalid gateway IP address or port.',
+      );
+    }
+
+    final uri = _buildUri(gateway, nodesEndpoint);
+    try {
+      final response = await _client.get(uri).timeout(timeout);
+      if (response.statusCode != HttpStatus.ok) {
+        return GatewayNodesResult(
+          gateway: gateway,
+          nodes: const <String, Node>{},
+          errorMessage: 'Gateway returned HTTP ${response.statusCode}.',
+        );
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) {
+        return GatewayNodesResult(
+          gateway: gateway,
+          nodes: const <String, Node>{},
+          errorMessage: 'Invalid response format from gateway.',
+        );
+      }
+
+      final nodes = Node.parseNodesResponse(decoded);
+      return GatewayNodesResult(gateway: gateway, nodes: nodes);
+    } on TimeoutException {
+      return GatewayNodesResult(
+        gateway: gateway,
+        nodes: const <String, Node>{},
+        errorMessage: 'Connection timed out after ${_formatTimeoutLabel()}.',
+      );
+    } on SocketException {
+      return GatewayNodesResult(
+        gateway: gateway,
+        nodes: const <String, Node>{},
+        errorMessage:
+            'Could not reach gateway at ${gateway.ip}:${gateway.port}.',
+      );
+    } on http.ClientException catch (error) {
+      return GatewayNodesResult(
+        gateway: gateway,
+        nodes: const <String, Node>{},
+        errorMessage: 'Network error: ${error.message}',
+      );
+    } on FormatException catch (error) {
+      return GatewayNodesResult(
+        gateway: gateway,
+        nodes: const <String, Node>{},
+        errorMessage: 'Invalid response format: ${error.message}',
       );
     }
   }
