@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/gateway_config.dart';
 import '../models/node.dart';
 import '../services/api_client.dart';
+import '../services/history_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/node_card.dart';
 import 'gateways_screen.dart';
@@ -10,11 +11,13 @@ import 'gateways_screen.dart';
 class HomeScreen extends StatefulWidget {
   final StorageService storageService;
   final ApiClient? apiClient;
+  final HistoryService? historyService;
 
   const HomeScreen({
     super.key,
     required this.storageService,
     this.apiClient,
+    this.historyService,
   });
 
   @override
@@ -71,10 +74,42 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
+    await _saveHistory(results);
+    if (!mounted) {
+      return;
+    }
+
     setState(() {
       _results = results;
       _isLoading = false;
     });
+  }
+
+  Future<void> _saveHistory(List<GatewayNodesResult> results) async {
+    final historyService = widget.historyService;
+    if (historyService == null) {
+      return;
+    }
+
+    try {
+      for (final result in results) {
+        if (result.isSuccess && result.nodes.isNotEmpty) {
+          await historyService.saveGatewayNodes(
+            result.gateway.id,
+            result.nodes.values,
+          );
+        }
+      }
+    } on Exception {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save readings to local history.'),
+        ),
+      );
+    }
   }
 
   Future<void> _openGatewaysScreen() async {
