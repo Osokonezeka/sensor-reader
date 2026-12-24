@@ -7,6 +7,7 @@ import '../services/history_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/node_card.dart';
 import 'gateways_screen.dart';
+import 'node_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final StorageService storageService;
@@ -127,6 +128,26 @@ class _HomeScreenState extends State<HomeScreen> {
     await _refresh();
   }
 
+  Future<void> _openNodeDetail(GatewayConfig gateway, Node node) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => NodeDetailScreen(
+          gateway: gateway,
+          initialNode: node,
+          storageService: widget.storageService,
+          apiClient: _apiClient,
+          historyService: widget.historyService,
+        ),
+      ),
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _aliases = widget.storageService.loadNodeAliases();
+    });
+  }
+
   List<Widget> _buildContentItems() {
     if (_gateways.isEmpty) {
       return <Widget>[
@@ -172,6 +193,7 @@ class _HomeScreenState extends State<HomeScreen> {
           node: entry.$2,
           gatewayName: entry.$1.name,
           alias: _aliases[entry.$2.nodeId],
+          onTap: () => _openNodeDetail(entry.$1, entry.$2),
         ),
       );
     }
