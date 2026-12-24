@@ -10,8 +10,8 @@ enum SignalQuality {
 }
 
 double calculateBatteryPercent(double vbatV) {
-  final normalized = (vbatV - batteryMinVoltage) /
-      (batteryMaxVoltage - batteryMinVoltage);
+  final normalized =
+      (vbatV - batteryMinVoltage) / (batteryMaxVoltage - batteryMinVoltage);
   return (normalized * 100.0).clamp(0.0, 100.0);
 }
 
