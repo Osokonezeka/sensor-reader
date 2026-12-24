@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'screens/home_screen.dart';
+import 'services/background_sync_service.dart';
 import 'services/history_service.dart';
 import 'services/storage_service.dart';
 
@@ -12,6 +13,14 @@ Future<void> main() async {
     historyService = await HistoryService.open();
   } on Exception {
     historyService = null;
+  }
+
+  if (storageService.isBackgroundSyncEnabled()) {
+    try {
+      await BackgroundSyncService.initializeAndSchedule();
+    } on Exception {
+      // Background sync is best-effort and must not block app startup.
+    }
   }
 
   runApp(

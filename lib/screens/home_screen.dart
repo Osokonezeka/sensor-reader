@@ -12,7 +12,7 @@ import 'gateways_screen.dart';
 import 'node_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  static const Duration defaultRefreshInterval = Duration(seconds: 10);
+  static const Duration defaultRefreshInterval = Duration(seconds: 5);
 
   final StorageService storageService;
   final ApiClient? apiClient;

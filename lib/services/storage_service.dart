@@ -7,6 +7,7 @@ import '../models/gateway_config.dart';
 class StorageService {
   static const String gatewaysKey = 'gateways';
   static const String nodeAliasesKey = 'node_aliases';
+  static const String backgroundSyncKey = 'background_sync_enabled';
 
   final SharedPreferences _prefs;
 
@@ -107,5 +108,13 @@ class StorageService {
   Future<void> removeNodeAlias(String nodeId) async {
     final aliases = loadNodeAliases()..remove(nodeId);
     await saveNodeAliases(aliases);
+  }
+
+  bool isBackgroundSyncEnabled() {
+    return _prefs.getBool(backgroundSyncKey) ?? true;
+  }
+
+  Future<void> setBackgroundSyncEnabled(bool enabled) async {
+    await _prefs.setBool(backgroundSyncKey, enabled);
   }
 }
