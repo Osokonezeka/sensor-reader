@@ -133,60 +133,63 @@ class _GatewaysScreenState extends State<GatewaysScreen> {
       appBar: AppBar(
         title: const Text('Gateways'),
       ),
-      body: Column(
-        children: <Widget>[
-          SwitchListTile(
-            title: const Text('Background sync (~15 min)'),
-            subtitle: const Text(
-              'Saves readings when closed while on your local network.',
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: <Widget>[
+            SwitchListTile(
+              title: const Text('Background sync (~15 min)'),
+              subtitle: const Text(
+                'Saves readings when closed while on your local network.',
+              ),
+              value: _backgroundSyncEnabled,
+              onChanged: _toggleBackgroundSync,
             ),
-            value: _backgroundSyncEnabled,
-            onChanged: _toggleBackgroundSync,
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: _gateways.isEmpty
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'No gateways added yet. Tap + to add a gateway.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: _gateways.length,
-                    itemBuilder: (context, index) {
-                      final gateway = _gateways[index];
-                      return Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.router),
-                          title: Text(gateway.name),
-                          subtitle: Text('${gateway.ip}:${gateway.port}'),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              IconButton(
-                                tooltip: 'Edit gateway',
-                                icon: const Icon(Icons.edit),
-                                onPressed: () =>
-                                    _openGatewayForm(existing: gateway),
-                              ),
-                              IconButton(
-                                tooltip: 'Delete gateway',
-                                icon: const Icon(Icons.delete),
-                                onPressed: () => _confirmDelete(gateway),
-                              ),
-                            ],
-                          ),
+            const Divider(height: 1),
+            Expanded(
+              child: _gateways.isEmpty
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'No gateways added yet. Tap + to add a gateway.',
+                          textAlign: TextAlign.center,
                         ),
-                      );
-                    },
-                  ),
-          ),
-        ],
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
+                      itemCount: _gateways.length,
+                      itemBuilder: (context, index) {
+                        final gateway = _gateways[index];
+                        return Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.router),
+                            title: Text(gateway.name),
+                            subtitle: Text('${gateway.ip}:${gateway.port}'),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                IconButton(
+                                  tooltip: 'Edit gateway',
+                                  icon: const Icon(Icons.edit),
+                                  onPressed: () =>
+                                      _openGatewayForm(existing: gateway),
+                                ),
+                                IconButton(
+                                  tooltip: 'Delete gateway',
+                                  icon: const Icon(Icons.delete),
+                                  onPressed: () => _confirmDelete(gateway),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         tooltip: 'Add gateway',
