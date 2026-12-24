@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../models/gateway_config.dart';
+import '../models/historical_reading.dart';
 import '../models/node.dart';
 import '../models/node_health.dart';
 import '../models/sensor_reading.dart';
 import '../services/api_client.dart';
 import '../services/history_service.dart';
 import '../services/storage_service.dart';
+import '../widgets/sensor_chart.dart';
 
 class NodeDetailScreen extends StatefulWidget {
   final GatewayConfig gateway;
@@ -32,12 +34,71 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
   late Node _node;
   String? _alias;
   String? _refreshError;
+  int _selectedDays = supportedHistoryDays.first;
+  Map<String, List<HistoricalReading>> _historyBySensor =
+      <String, List<HistoricalReading>>{};
+  bool _isLoadingHistory = false;
+  int _historyRequestId = 0;
 
   @override
   void initState() {
     super.initState();
     _node = widget.initialNode;
     _alias = widget.storageService.loadNodeAliases()[_node.nodeId];
+    _loadHistory();
+  }
+
+  String _historyKey(String sensorId, int type) => '$sensorId::$type';
+
+  Future<void> _loadHistory() async {
+    final historyService = widget.historyService;
+    if (historyService == null) {
+      return;
+    }
+
+    final requestId = ++_historyRequestId;
+    setState(() {
+      _isLoadingHistory = true;
+    });
+
+    final fetched = <String, List<HistoricalReading>>{};
+    try {
+      for (final entry in _node.sensors.entries) {
+        for (final reading in entry.value) {
+          final key = _historyKey(entry.key, reading.type);
+          if (fetched.containsKey(key)) {
+            continue;
+          }
+          fetched[key] = await historyService.getReadings(
+            nodeId: _node.nodeId,
+            sensorId: entry.key,
+            type: reading.type,
+            days: _selectedDays,
+          );
+        }
+      }
+    } on Exception {
+      if (!mounted || requestId != _historyRequestId) {
+        return;
+      }
+      setState(() {
+        _isLoadingHistory = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not load historical readings.'),
+        ),
+      );
+      return;
+    }
+
+    if (!mounted || requestId != _historyRequestId) {
+      return;
+    }
+    setState(() {
+      _historyBySensor = fetched;
+      _isLoadingHistory = false;
+    });
   }
 
   String get _displayName {
@@ -81,6 +142,7 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
           ),
         );
       }
+      await _loadHistory();
     }
   }
 
@@ -178,9 +240,83 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
             ),
             const SizedBox(height: 8),
             _SensorsCard(sensors: _node.sensors),
+            const SizedBox(height: 8),
+            _buildHistorySection(),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildHistorySection() {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Text(
+            'History',
+            style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ),
+        const SizedBox(height: 6),
+        SegmentedButton<int>(
+          segments: supportedHistoryDays
+              .map(
+                (days) => ButtonSegment<int>(
+                  value: days,
+                  label: Text('${days}D'),
+                ),
+              )
+              .toList(),
+          selected: <int>{_selectedDays},
+          onSelectionChanged: (selection) {
+            final nextDays = selection.first;
+            if (nextDays == _selectedDays) {
+              return;
+            }
+            setState(() {
+              _selectedDays = nextDays;
+            });
+            _loadHistory();
+          },
+        ),
+        const SizedBox(height: 8),
+        if (widget.historyService == null)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(14),
+              child: Text('History storage is not available.'),
+            ),
+          )
+        else if (_isLoadingHistory && _historyBySensor.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_node.sensors.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(14),
+              child: Text('No sensors reported by this node.'),
+            ),
+          )
+        else
+          for (final entry in _node.sensors.entries)
+            for (final reading in entry.value)
+              SensorChart(
+                key: ValueKey<String>(
+                  'chart-${entry.key}-${reading.type}-$_selectedDays',
+                ),
+                title: '${reading.displayName} (${entry.key})',
+                unit: reading.displayUnit,
+                readings:
+                    _historyBySensor[_historyKey(entry.key, reading.type)] ??
+                        const <HistoricalReading>[],
+                days: _selectedDays,
+              ),
+      ],
     );
   }
 
