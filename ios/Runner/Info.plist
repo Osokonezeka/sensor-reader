@@ -31,6 +31,14 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Sensor Reader connects to your sensor gateway over your local Wi-Fi network to fetch live readings.</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>sensor_reader_background_sync</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
