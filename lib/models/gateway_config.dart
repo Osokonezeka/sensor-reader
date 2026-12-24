@@ -22,6 +22,46 @@ class GatewayConfig {
 
   bool get isValid => hasValidIp && hasValidPort;
 
+  String get baseUrl => 'http://$ip:$port';
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'id': id,
+      'name': name,
+      'ip': ip,
+      'port': port,
+    };
+  }
+
+  factory GatewayConfig.fromJson(Map<String, dynamic> json) {
+    final rawId = json['id'];
+    if (rawId is! String) {
+      throw const FormatException('Gateway "id" must be a string.');
+    }
+
+    final rawName = json['name'];
+    if (rawName is! String) {
+      throw const FormatException('Gateway "name" must be a string.');
+    }
+
+    final rawIp = json['ip'];
+    if (rawIp is! String) {
+      throw const FormatException('Gateway "ip" must be a string.');
+    }
+
+    final rawPort = json['port'];
+    if (rawPort != null && rawPort is! int) {
+      throw const FormatException('Gateway "port" must be an integer.');
+    }
+
+    return GatewayConfig(
+      id: rawId,
+      name: rawName,
+      ip: rawIp,
+      port: rawPort is int ? rawPort : defaultPort,
+    );
+  }
+
   static bool isValidIp(String value) {
     final parts = value.split('.');
     if (parts.length != 4) {

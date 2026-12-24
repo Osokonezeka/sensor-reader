@@ -1,0 +1,111 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/gateway_config.dart';
+
+class StorageService {
+  static const String gatewaysKey = 'gateways';
+  static const String nodeAliasesKey = 'node_aliases';
+
+  final SharedPreferences _prefs;
+
+  const StorageService(this._prefs);
+
+  static Future<StorageService> create() async {
+    final prefs = await SharedPreferences.getInstance();
+    return StorageService(prefs);
+  }
+
+  List<GatewayConfig> loadGateways() {
+    final raw = _prefs.getString(gatewaysKey);
+    if (raw == null || raw.trim().isEmpty) {
+      return <GatewayConfig>[];
+    }
+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List<dynamic>) {
+        return <GatewayConfig>[];
+      }
+
+      final gateways = <GatewayConfig>[];
+      for (final item in decoded) {
+        if (item is Map<String, dynamic>) {
+          gateways.add(GatewayConfig.fromJson(item));
+        }
+      }
+      return gateways;
+    } on FormatException {
+      return <GatewayConfig>[];
+    }
+  }
+
+  Future<void> saveGateways(List<GatewayConfig> gateways) async {
+    final encoded = jsonEncode(
+      gateways.map((gateway) => gateway.toJson()).toList(),
+    );
+    await _prefs.setString(gatewaysKey, encoded);
+  }
+
+  Future<void> upsertGateway(GatewayConfig gateway) async {
+    final gateways = loadGateways();
+    final index = gateways.indexWhere((item) => item.id == gateway.id);
+    if (index >= 0) {
+      gateways[index] = gateway;
+    } else {
+      gateways.add(gateway);
+    }
+    await saveGateways(gateways);
+  }
+
+  Future<void> deleteGateway(String gatewayId) async {
+    final gateways = loadGateways()
+      ..removeWhere((item) => item.id == gatewayId);
+    await saveGateways(gateways);
+  }
+
+  Map<String, String> loadNodeAliases() {
+    final raw = _prefs.getString(nodeAliasesKey);
+    if (raw == null || raw.trim().isEmpty) {
+      return <String, String>{};
+    }
+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        return <String, String>{};
+      }
+
+      final aliases = <String, String>{};
+      decoded.forEach((nodeId, value) {
+        if (value is String && value.trim().isNotEmpty) {
+          aliases[nodeId] = value;
+        }
+      });
+      return aliases;
+    } on FormatException {
+      return <String, String>{};
+    }
+  }
+
+  Future<void> saveNodeAliases(Map<String, String> aliases) async {
+    await _prefs.setString(nodeAliasesKey, jsonEncode(aliases));
+  }
+
+  Future<void> setNodeAlias(String nodeId, String alias) async {
+    final aliases = loadNodeAliases();
+    final trimmed = alias.trim();
+    if (trimmed.isEmpty) {
+      aliases.remove(nodeId);
+    } else {
+      aliases[nodeId] = trimmed;
+    }
+    await saveNodeAliases(aliases);
+  }
+
+  Future<void> removeNodeAlias(String nodeId) async {
+    final aliases = loadNodeAliases()..remove(nodeId);
+    await saveNodeAliases(aliases);
+  }
+}
