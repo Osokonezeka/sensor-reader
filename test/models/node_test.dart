@@ -98,6 +98,25 @@ void main() {
       expect(() => nodes['N1']!.sensors['s1']!.clear(), throwsUnsupportedError);
     });
 
+    test('parses float rssi_dbm, age_s, updated_at, and null/missing seq', () {
+      final node = Node.fromJson(<String, dynamic>{
+        'sensors': <String, dynamic>{},
+        'age_s': 2.7,
+        'seq': null,
+        'rssi_dbm': -79.5,
+        'updated_at': 4616.4,
+        'vbat_v': 3.9,
+        'snr_db': 11.5,
+        'node_id': 'FLOAT1',
+      });
+
+      expect(node.rssiDbm, -79.5);
+      expect(node.ageS, 2);
+      expect(node.updatedAt, 4616);
+      expect(node.seq, 0);
+      expect(node.snrDb, 11.5);
+    });
+
     test('throws FormatException for malformed responses and nodes', () {
       expect(
         () => Node.parseNodesResponse(<String, dynamic>{}),

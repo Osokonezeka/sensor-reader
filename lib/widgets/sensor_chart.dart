@@ -106,9 +106,8 @@ class SensorChart extends StatelessWidget {
     final maxY = stats.max + yPadding;
     final xInterval = xSpan / 3;
 
-    final spots = readings
-        .map((r) => FlSpot(r.timestampMs.toDouble(), r.value))
-        .toList();
+    final spots =
+        readings.map((r) => FlSpot(r.timestampMs.toDouble(), r.value)).toList();
 
     return LineChart(
       LineChartData(

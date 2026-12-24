@@ -232,7 +232,7 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
                   'Signal (SNR)',
                   '${_formatValue(_node.snrDb)} dB ($signalLabel)',
                 ),
-                ('RSSI', '${_node.rssiDbm} dBm'),
+                ('RSSI', '${_formatValue(_node.rssiDbm)} dBm'),
                 ('Last Refresh', '${_node.ageS}s ago'),
                 ('Sequence (seq)', '${_node.seq}'),
                 ('Updated At', '${_node.updatedAt}'),

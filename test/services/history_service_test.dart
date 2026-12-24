@@ -78,7 +78,6 @@ Node _buildNode({
   int updatedAt = 1000,
   int seq = 1,
   double tempValue = 21.5,
-  double humidityValue = 50.0,
 }) {
   return Node(
     nodeId: nodeId,

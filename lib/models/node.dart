@@ -5,7 +5,7 @@ class Node {
   final String nodeId;
   final int ageS;
   final int seq;
-  final int rssiDbm;
+  final double rssiDbm;
   final int updatedAt;
   final double vbatV;
   final double snrDb;
@@ -28,10 +28,10 @@ class Node {
 
   factory Node.fromJson(Map<String, dynamic> json) {
     final nodeId = _requireString(json, 'node_id');
-    final ageS = _requireInt(json, 'age_s');
-    final seq = _requireInt(json, 'seq');
-    final rssiDbm = _requireInt(json, 'rssi_dbm');
-    final updatedAt = _requireInt(json, 'updated_at');
+    final ageS = _requireIntFromNum(json, 'age_s');
+    final seq = json['seq'] == null ? 0 : _requireIntFromNum(json, 'seq');
+    final rssiDbm = _requireDouble(json, 'rssi_dbm');
+    final updatedAt = _requireIntFromNum(json, 'updated_at');
     final vbatV = _requireDouble(json, 'vbat_v');
     final snrDb = _requireDouble(json, 'snr_db');
     final sensors = _parseSensors(json['sensors']);
@@ -72,12 +72,12 @@ class Node {
     return value;
   }
 
-  static int _requireInt(Map<String, dynamic> json, String key) {
+  static int _requireIntFromNum(Map<String, dynamic> json, String key) {
     final value = json[key];
-    if (value is! int) {
-      throw FormatException('Node "$key" must be an integer.');
+    if (value is! num) {
+      throw FormatException('Node "$key" must be a number.');
     }
-    return value;
+    return value.toInt();
   }
 
   static double _requireDouble(Map<String, dynamic> json, String key) {
