@@ -307,6 +307,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not update background sync schedule.';
 
   @override
+  String get lastBackgroundSyncNever => 'Last background sync: Never';
+
+  @override
+  String lastBackgroundSyncOk(String time, int count) =>
+      'Last background sync: $time (OK • $count saved)';
+
+  @override
+  String lastBackgroundSyncFailed(String time, String error) =>
+      'Last background sync: $time ($error)';
+
+  @override
+  String get batteryOptimizationNote =>
+      'Tip: On Android, disable battery optimization for Sensor Reader if '
+      'background sync is delayed by the OS.';
+
+  @override
   String get apiGatewayReachable => 'Gateway reachable.';
 
   @override

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
 import 'package:workmanager/workmanager.dart';
@@ -11,15 +12,34 @@ const String backgroundSyncUniqueName = 'sensor_reader_background_sync';
 const String backgroundSyncTaskName = 'syncGatewayReadings';
 const Duration backgroundSyncFrequency = Duration(minutes: 15);
 
+class BackgroundSyncResult {
+  final int gatewayCount;
+  final int savedCount;
+  final int failedCount;
+  final String? firstError;
+
+  const BackgroundSyncResult({
+    required this.gatewayCount,
+    required this.savedCount,
+    required this.failedCount,
+    this.firstError,
+  });
+
+  bool get allFailed => gatewayCount > 0 && failedCount == gatewayCount;
+}
+
 @pragma('vm:entry-point')
 void backgroundSyncDispatcher() {
+  WidgetsFlutterBinding.ensureInitialized();
+  DartPluginRegistrant.ensureInitialized();
   Workmanager().executeTask((task, inputData) async {
     WidgetsFlutterBinding.ensureInitialized();
+    DartPluginRegistrant.ensureInitialized();
     return runBackgroundSync();
   });
 }
 
-Future<int> syncAllGateways({
+Future<BackgroundSyncResult> syncAllGateways({
   required StorageService storageService,
   required ApiClient apiClient,
   required HistoryService historyService,
@@ -27,38 +47,96 @@ Future<int> syncAllGateways({
 }) async {
   final gateways = storageService.loadGateways();
   if (gateways.isEmpty) {
-    return 0;
+    return const BackgroundSyncResult(
+      gatewayCount: 0,
+      savedCount: 0,
+      failedCount: 0,
+    );
   }
 
   final results = await Future.wait(gateways.map(apiClient.fetchNodes));
   var totalInserted = 0;
+  var failedCount = 0;
+  String? firstError;
+
   for (final result in results) {
-    if (result.isSuccess && result.nodes.isNotEmpty) {
-      totalInserted += await historyService.saveGatewayNodes(
-        result.gateway.id,
-        result.nodes.values,
-        recordedAt: recordedAt,
-      );
+    if (result.isSuccess) {
+      if (result.nodes.isNotEmpty) {
+        totalInserted += await historyService.saveGatewayNodes(
+          result.gateway.id,
+          result.nodes.values,
+          recordedAt: recordedAt,
+        );
+      }
+    } else {
+      failedCount++;
+      firstError ??= result.errorMessage;
     }
   }
-  return totalInserted;
+
+  return BackgroundSyncResult(
+    gatewayCount: gateways.length,
+    savedCount: totalInserted,
+    failedCount: failedCount,
+    firstError: firstError,
+  );
 }
 
-Future<bool> runBackgroundSync() async {
+Future<bool> runBackgroundSync({DateTime? now}) async {
   final apiClient = ApiClient();
+  final timestampMs = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+  StorageService? storageService;
+
   try {
-    final storageService = await StorageService.create();
+    storageService = await StorageService.create();
+    await storageService.reload();
     if (!storageService.isBackgroundSyncEnabled()) {
       return true;
     }
+
     final historyService = await HistoryService.open();
-    await syncAllGateways(
+    final result = await syncAllGateways(
       storageService: storageService,
       apiClient: apiClient,
       historyService: historyService,
+      recordedAt: now,
+    );
+
+    if (result.allFailed) {
+      await storageService.saveBackgroundSyncStatus(
+        BackgroundSyncStatus(
+          timestampMs: timestampMs,
+          isSuccess: false,
+          savedCount: 0,
+          errorMessage: result.firstError ?? 'All gateways unreachable.',
+        ),
+      );
+      return false;
+    }
+
+    await storageService.saveBackgroundSyncStatus(
+      BackgroundSyncStatus(
+        timestampMs: timestampMs,
+        isSuccess: true,
+        savedCount: result.savedCount,
+      ),
     );
     return true;
-  } on Exception {
+  } on Exception catch (error) {
+    if (storageService != null) {
+      try {
+        await storageService.saveBackgroundSyncStatus(
+          BackgroundSyncStatus(
+            timestampMs: timestampMs,
+            isSuccess: false,
+            savedCount: 0,
+            errorMessage: error.toString(),
+          ),
+        );
+      } on Exception {
+        // Ignore secondary persistence failure in background isolate.
+      }
+    }
     return false;
   } finally {
     apiClient.close();
@@ -70,7 +148,9 @@ class BackgroundSyncService {
 
   static bool get isSupported => Platform.isAndroid || Platform.isIOS;
 
-  static Future<void> initializeAndSchedule() async {
+  static Future<void> initializeAndSchedule({
+    bool replaceExisting = false,
+  }) async {
     if (!isSupported) {
       return;
     }
@@ -80,7 +160,9 @@ class BackgroundSyncService {
       backgroundSyncTaskName,
       frequency: backgroundSyncFrequency,
       constraints: Constraints(networkType: NetworkType.connected),
-      existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+      existingWorkPolicy: replaceExisting
+          ? ExistingPeriodicWorkPolicy.update
+          : ExistingPeriodicWorkPolicy.keep,
     );
   }
 

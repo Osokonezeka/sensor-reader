@@ -51,6 +51,11 @@ void main() {
     expect(find.text('10s'), findsOneWidget);
     expect(find.text('30s'), findsOneWidget);
     expect(find.text('Background sync (~15 min)'), findsOneWidget);
+    expect(find.text('Last background sync: Never'), findsOneWidget);
+    expect(
+      find.textContaining('disable battery optimization'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();

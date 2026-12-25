@@ -192,6 +192,22 @@
   "backgroundSyncTitle": "Background sync (~15 min)",
   "backgroundSyncSubtitle": "Saves readings when closed while on your local network.",
   "backgroundSyncError": "Could not update background sync schedule.",
+  "lastBackgroundSyncNever": "Last background sync: Never",
+  "lastBackgroundSyncOk": "Last background sync: {time} (OK • {count} saved)",
+  "@lastBackgroundSyncOk": {
+    "placeholders": {
+      "time": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "lastBackgroundSyncFailed": "Last background sync: {time} ({error})",
+  "@lastBackgroundSyncFailed": {
+    "placeholders": {
+      "time": { "type": "String" },
+      "error": { "type": "String" }
+    }
+  },
+  "batteryOptimizationNote": "Tip: On Android, disable battery optimization for Sensor Reader if background sync is delayed by the OS.",
   "apiGatewayReachable": "Gateway reachable.",
   "apiInvalidConfig": "Invalid gateway IP address or port.",
   "apiEmptyNodeId": "Node ID cannot be empty.",

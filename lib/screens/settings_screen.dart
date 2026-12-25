@@ -28,15 +28,42 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
   static const String _systemLocaleValue = 'system';
 
   late bool _backgroundSyncEnabled;
+  BackgroundSyncStatus? _lastSyncStatus;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _backgroundSyncEnabled = widget.storageService.isBackgroundSyncEnabled();
+    _lastSyncStatus = widget.storageService.loadBackgroundSyncStatus();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _reloadSyncStatus();
+    }
+  }
+
+  Future<void> _reloadSyncStatus() async {
+    await widget.storageService.reload();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _lastSyncStatus = widget.storageService.loadBackgroundSyncStatus();
+    });
   }
 
   Future<void> _toggleBackgroundSync(bool enabled) async {
@@ -46,7 +73,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await widget.storageService.setBackgroundSyncEnabled(enabled);
     try {
       if (enabled) {
-        await BackgroundSyncService.initializeAndSchedule();
+        await BackgroundSyncService.initializeAndSchedule(
+          replaceExisting: true,
+        );
       } else {
         await BackgroundSyncService.cancel();
       }
@@ -61,12 +90,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  String _formatSyncStatusText(AppLocalizations l10n) {
+    final status = _lastSyncStatus;
+    if (status == null) {
+      return l10n.lastBackgroundSyncNever;
+    }
+    final localTime = DateTime.fromMillisecondsSinceEpoch(
+      status.timestampMs,
+      isUtc: true,
+    ).toLocal();
+    final formattedTime = _formatDateTime(localTime);
+    if (status.isSuccess) {
+      return l10n.lastBackgroundSyncOk(formattedTime, status.savedCount);
+    }
+    return l10n.lastBackgroundSyncFailed(
+      formattedTime,
+      status.errorMessage ?? l10n.unableToReachGateway,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final mutedColor = Theme.of(context).colorScheme.onSurfaceVariant;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final mutedColor = theme.colorScheme.onSurfaceVariant;
     final selectedLocale = widget.locale?.languageCode ?? _systemLocaleValue;
+    final statusFailed = _lastSyncStatus != null && !_lastSyncStatus!.isSuccess;
 
     return Scaffold(
       appBar: AppBar(
@@ -174,9 +224,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
               value: _backgroundSyncEnabled,
               onChanged: _toggleBackgroundSync,
             ),
+            Text(
+              _formatSyncStatusText(l10n),
+              style: textTheme.bodySmall?.copyWith(
+                color: statusFailed ? theme.colorScheme.error : mutedColor,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l10n.batteryOptimizationNote,
+              style: textTheme.bodySmall?.copyWith(color: mutedColor),
+            ),
           ],
         ),
       ),
     );
   }
+}
+
+String _twoDigits(int value) => value.toString().padLeft(2, '0');
+
+String _formatDateTime(DateTime dt) {
+  return '${dt.year}-${_twoDigits(dt.month)}-${_twoDigits(dt.day)} '
+      '${_twoDigits(dt.hour)}:${_twoDigits(dt.minute)}';
 }

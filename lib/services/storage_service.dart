@@ -5,10 +5,53 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/gateway_config.dart';
 
+class BackgroundSyncStatus {
+  final int timestampMs;
+  final bool isSuccess;
+  final int savedCount;
+  final String? errorMessage;
+
+  const BackgroundSyncStatus({
+    required this.timestampMs,
+    required this.isSuccess,
+    this.savedCount = 0,
+    this.errorMessage,
+  });
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'timestamp_ms': timestampMs,
+      'is_success': isSuccess,
+      'saved_count': savedCount,
+      if (errorMessage != null) 'error_message': errorMessage,
+    };
+  }
+
+  factory BackgroundSyncStatus.fromJson(Map<String, dynamic> json) {
+    final timestampMs = json['timestamp_ms'];
+    final isSuccess = json['is_success'];
+    final savedCount = json['saved_count'];
+    final errorMessage = json['error_message'];
+    if (timestampMs is! int || isSuccess is! bool || savedCount is! int) {
+      throw const FormatException('Invalid background sync status.');
+    }
+    if (errorMessage != null && errorMessage is! String) {
+      throw const FormatException('Invalid background sync error message.');
+    }
+    return BackgroundSyncStatus(
+      timestampMs: timestampMs,
+      isSuccess: isSuccess,
+      savedCount: savedCount,
+      errorMessage: errorMessage is String ? errorMessage : null,
+    );
+  }
+}
+
 class StorageService {
   static const String gatewaysKey = 'gateways';
   static const String nodeAliasesKey = 'node_aliases';
   static const String backgroundSyncKey = 'background_sync_enabled';
+  static const String backgroundSyncStatusKey = 'background_sync_status';
   static const String themeModeKey = 'theme_mode';
   static const String refreshIntervalSecondsKey = 'refresh_interval_seconds';
   static const String localeCodeKey = 'locale_code';
@@ -24,6 +67,8 @@ class StorageService {
     final prefs = await SharedPreferences.getInstance();
     return StorageService(prefs);
   }
+
+  Future<void> reload() => _prefs.reload();
 
   List<GatewayConfig> loadGateways() {
     final raw = _prefs.getString(gatewaysKey);
@@ -123,6 +168,29 @@ class StorageService {
 
   Future<void> setBackgroundSyncEnabled(bool enabled) async {
     await _prefs.setBool(backgroundSyncKey, enabled);
+  }
+
+  BackgroundSyncStatus? loadBackgroundSyncStatus() {
+    final raw = _prefs.getString(backgroundSyncStatusKey);
+    if (raw == null || raw.trim().isEmpty) {
+      return null;
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        return null;
+      }
+      return BackgroundSyncStatus.fromJson(decoded);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> saveBackgroundSyncStatus(BackgroundSyncStatus status) async {
+    await _prefs.setString(
+      backgroundSyncStatusKey,
+      jsonEncode(status.toJson()),
+    );
   }
 
   ThemeMode loadThemeMode() {

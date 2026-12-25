@@ -309,6 +309,22 @@ class AppLocalizationsPl extends AppLocalizations {
       'Nie udało się zaktualizować harmonogramu synchronizacji.';
 
   @override
+  String get lastBackgroundSyncNever => 'Ostatnia synchronizacja w tle: Nigdy';
+
+  @override
+  String lastBackgroundSyncOk(String time, int count) =>
+      'Ostatnia synchronizacja w tle: $time (OK • zapisano: $count)';
+
+  @override
+  String lastBackgroundSyncFailed(String time, String error) =>
+      'Ostatnia synchronizacja w tle: $time ($error)';
+
+  @override
+  String get batteryOptimizationNote =>
+      'Wskazówka: W systemie Android wyłącz optymalizację baterii dla Sensor '
+      'Reader, jeśli system opóźnia synchronizację w tle.';
+
+  @override
   String get apiGatewayReachable => 'Bramka dostępna.';
 
   @override
