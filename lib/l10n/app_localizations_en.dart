@@ -70,6 +70,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String ageHours(int hours) => '${hours}h ago';
 
   @override
+  String get staleLabel => 'Stale';
+
+  @override
+  String staleAge(String age) => 'Stale • $age';
+
+  @override
   String get gatewaysTitle => 'Gateways';
 
   @override

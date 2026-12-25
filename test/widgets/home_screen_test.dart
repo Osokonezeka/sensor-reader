@@ -9,6 +9,7 @@ import 'package:sensor_reader/models/gateway_config.dart';
 import 'package:sensor_reader/screens/home_screen.dart';
 import 'package:sensor_reader/services/api_client.dart';
 import 'package:sensor_reader/services/storage_service.dart';
+import 'package:sensor_reader/widgets/node_card.dart';
 
 const String _sampleNodesJson = '''
 {
@@ -115,6 +116,27 @@ void main() {
 
     expect(find.text('G0zwXV'), findsOneWidget);
     expect(find.textContaining('Offline'), findsOneWidget);
+    expect(find.textContaining('Stale •'), findsOneWidget);
+    expect(find.text('1s ago'), findsNothing);
+
+    final opacity = tester.widget<Opacity>(
+      find
+          .descendant(
+            of: find.byType(NodeCard),
+            matching: find.byType(Opacity),
+          )
+          .first,
+    );
+    expect(opacity.opacity, lessThan(1.0));
+
+    final retryButton = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Retry'),
+    );
+    final context = tester.element(find.byType(HomeScreen));
+    expect(
+      retryButton.style?.foregroundColor?.resolve(<WidgetState>{}),
+      Theme.of(context).colorScheme.error,
+    );
   });
 
   testWidgets('stops polling timer cleanly on dispose', (tester) async {

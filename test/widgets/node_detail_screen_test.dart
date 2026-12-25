@@ -9,11 +9,13 @@ import 'package:sensor_reader/l10n/app_localizations.dart';
 import 'package:sensor_reader/models/gateway_config.dart';
 import 'package:sensor_reader/models/historical_reading.dart';
 import 'package:sensor_reader/models/node.dart';
+import 'package:sensor_reader/models/node_health.dart';
 import 'package:sensor_reader/models/sensor_reading.dart';
 import 'package:sensor_reader/screens/node_detail_screen.dart';
 import 'package:sensor_reader/services/api_client.dart';
 import 'package:sensor_reader/services/history_service.dart';
 import 'package:sensor_reader/services/storage_service.dart';
+import 'package:sensor_reader/widgets/health_colors.dart';
 
 class _RecordingHistoryStore implements HistoryStore {
   final List<HistoricalReading> readings;
@@ -214,5 +216,88 @@ void main() {
     await tester.scrollUntilVisible(find.text('Not enough data yet'), 200);
     expect(find.text('Not enough data yet'), findsOneWidget);
     expect(find.byType(LineChart), findsNothing);
+  });
+
+  testWidgets('displays custom alias, updates on edit, and clears to node_id', (
+    tester,
+  ) async {
+    await storage.setNodeAlias('G0zwXV', 'Greenhouse');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: NodeDetailScreen(
+          gateway: gateway,
+          initialNode: node,
+          storageService: storage,
+          apiClient: apiClient,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Greenhouse'), findsNWidgets(2));
+    expect(find.text('G0zwXV'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Edit alias'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Garden');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Garden'), findsNWidgets(2));
+    expect(storage.loadNodeAliases()['G0zwXV'], 'Garden');
+
+    await tester.tap(find.byTooltip('Edit alias'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Garden'), findsNothing);
+    expect(find.text('G0zwXV'), findsNWidgets(3));
+    expect(storage.loadNodeAliases().containsKey('G0zwXV'), isFalse);
+  });
+
+  testWidgets('color-codes battery row for high, medium, and low voltage', (
+    tester,
+  ) async {
+    final cases = <(double, Color)>[
+      (4.1, batteryColorFor(BatteryLevel.high, isDark: false)),
+      (3.75, batteryColorFor(BatteryLevel.medium, isDark: false)),
+      (3.55, batteryColorFor(BatteryLevel.low, isDark: false)),
+    ];
+
+    for (final testCase in cases) {
+      final testNode = Node(
+        nodeId: 'B1',
+        ageS: 1,
+        seq: 1,
+        rssiDbm: -70,
+        updatedAt: 1,
+        vbatV: testCase.$1,
+        snrDb: 12.0,
+        sensors: const <String, List<SensorReading>>{},
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: Brightness.light, useMaterial3: true),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: NodeDetailScreen(
+            gateway: gateway,
+            initialNode: testNode,
+            storageService: storage,
+            apiClient: apiClient,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final pct = testNode.batteryPercent.round();
+      final label = '${testNode.vbatV.toStringAsFixed(2)} V ($pct%)';
+      final textWidget = tester.widget<Text>(find.text(label));
+      expect(textWidget.style?.color, testCase.$2, reason: label);
+    }
   });
 }

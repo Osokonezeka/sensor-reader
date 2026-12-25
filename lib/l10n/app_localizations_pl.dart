@@ -71,6 +71,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String ageHours(int hours) => '$hours godz. temu';
 
   @override
+  String get staleLabel => 'Nieaktualne';
+
+  @override
+  String staleAge(String age) => 'Nieaktualne • $age';
+
+  @override
   String get gatewaysTitle => 'Bramki';
 
   @override

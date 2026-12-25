@@ -21,6 +21,8 @@
   "ageMinutes": "{minutes} min temu",
   "ageMinutesSeconds": "{minutes} min {seconds} s temu",
   "ageHours": "{hours} godz. temu",
+  "staleLabel": "Nieaktualne",
+  "staleAge": "Nieaktualne • {age}",
   "gatewaysTitle": "Bramki",
   "noGatewaysAdded": "Nie dodano jeszcze żadnych bramek. Stuknij +, aby dodać bramkę.",
   "editGatewayTooltip": "Edytuj bramkę",

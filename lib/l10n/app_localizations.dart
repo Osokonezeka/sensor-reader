@@ -55,6 +55,8 @@ abstract class AppLocalizations {
   String ageMinutes(int minutes);
   String ageMinutesSeconds(int minutes, int seconds);
   String ageHours(int hours);
+  String get staleLabel;
+  String staleAge(String age);
   String get gatewaysTitle;
   String get noGatewaysAdded;
   String get editGatewayTooltip;

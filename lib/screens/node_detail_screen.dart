@@ -10,6 +10,7 @@ import '../models/sensor_reading.dart';
 import '../services/api_client.dart';
 import '../services/history_service.dart';
 import '../services/storage_service.dart';
+import '../widgets/health_colors.dart';
 import '../widgets/sensor_chart.dart';
 
 class NodeDetailScreen extends StatefulWidget {
@@ -46,8 +47,28 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
   void initState() {
     super.initState();
     _node = widget.initialNode;
-    _alias = widget.storageService.loadNodeAliases()[_node.nodeId];
+    _alias = _loadAlias();
     _loadHistory();
+  }
+
+  @override
+  void didUpdateWidget(covariant NodeDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialNode.nodeId != widget.initialNode.nodeId) {
+      _node = widget.initialNode;
+      _alias = _loadAlias();
+      _loadHistory();
+    } else if (oldWidget.initialNode != widget.initialNode) {
+      _node = widget.initialNode;
+    } else if (oldWidget.storageService != widget.storageService) {
+      _alias = _loadAlias();
+    }
+  }
+
+  String? _loadAlias() {
+    final stored = widget.storageService.loadNodeAliases()[_node.nodeId];
+    final trimmed = stored?.trim() ?? '';
+    return trimmed.isNotEmpty ? trimmed : null;
   }
 
   String _historyKey(String sensorId, int type) => '$sensorId::$type';
@@ -137,6 +158,7 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
     final updatedNode = result.node!;
     setState(() {
       _node = updatedNode;
+      _alias = _loadAlias();
       _refreshError = null;
     });
 
@@ -191,7 +213,13 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final batteryPct = _node.batteryPercent.round();
+    final batteryColor = batteryColorFor(
+      classifyBatteryLevel(_node.batteryPercent),
+      isDark: isDark,
+    );
+    final signalColor = signalColorFor(_node.signalQuality, isDark: isDark);
     final signalLabel = _signalLabel(l10n, _node.signalQuality);
 
     return Scaffold(
@@ -228,11 +256,11 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
                 ),
               _InfoCard(
                 title: l10n.nodeAndGatewaySection,
-                rows: <(String, String)>[
-                  (l10n.displayNameLabel, _displayName),
-                  (l10n.nodeIdLabel, _node.nodeId),
-                  (l10n.gatewayLabel, widget.gateway.name),
-                  (
+                rows: <_InfoRow>[
+                  _InfoRow(l10n.displayNameLabel, _displayName),
+                  _InfoRow(l10n.nodeIdLabel, _node.nodeId),
+                  _InfoRow(l10n.gatewayLabel, widget.gateway.name),
+                  _InfoRow(
                     l10n.gatewayAddressLabel,
                     '${widget.gateway.ip}:${widget.gateway.port}',
                   ),
@@ -241,19 +269,25 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
               const SizedBox(height: 8),
               _InfoCard(
                 title: l10n.telemetrySection,
-                rows: <(String, String)>[
-                  (
+                rows: <_InfoRow>[
+                  _InfoRow(
                     l10n.batteryLabel,
                     '${_node.vbatV.toStringAsFixed(2)} V ($batteryPct%)',
+                    valueIcon: batteryIconFor(batteryPct),
+                    valueColor: batteryColor,
                   ),
-                  (
+                  _InfoRow(
                     l10n.signalSnrLabel,
                     '${_formatValue(_node.snrDb)} dB ($signalLabel)',
+                    valueColor: signalColor,
                   ),
-                  (l10n.rssiLabel, '${_formatValue(_node.rssiDbm)} dBm'),
-                  (l10n.lastRefreshLabel, l10n.ageSeconds(_node.ageS)),
-                  (l10n.sequenceLabel, '${_node.seq}'),
-                  (l10n.updatedAtLabel, '${_node.updatedAt}'),
+                  _InfoRow(
+                    l10n.rssiLabel,
+                    '${_formatValue(_node.rssiDbm)} dBm',
+                  ),
+                  _InfoRow(l10n.lastRefreshLabel, l10n.ageSeconds(_node.ageS)),
+                  _InfoRow(l10n.sequenceLabel, '${_node.seq}'),
+                  _InfoRow(l10n.updatedAtLabel, '${_node.updatedAt}'),
                 ],
               ),
               const SizedBox(height: 8),
@@ -351,9 +385,23 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
   }
 }
 
+class _InfoRow {
+  final String label;
+  final String value;
+  final IconData? valueIcon;
+  final Color? valueColor;
+
+  const _InfoRow(
+    this.label,
+    this.value, {
+    this.valueIcon,
+    this.valueColor,
+  });
+}
+
 class _InfoCard extends StatelessWidget {
   final String title;
-  final List<(String, String)> rows;
+  final List<_InfoRow> rows;
 
   const _InfoCard({
     required this.title,
@@ -383,16 +431,25 @@ class _InfoCard extends StatelessWidget {
                   children: <Widget>[
                     Expanded(
                       child: Text(
-                        row.$1,
+                        row.label,
                         style: textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
+                    if (row.valueIcon != null) ...<Widget>[
+                      Icon(
+                        row.valueIcon,
+                        size: 18,
+                        color: row.valueColor,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
                     Text(
-                      row.$2,
+                      row.value,
                       style: textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w500,
+                        color: row.valueColor,
                       ),
                     ),
                   ],

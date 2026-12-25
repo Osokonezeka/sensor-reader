@@ -4,13 +4,17 @@ import '../l10n/app_localizations.dart';
 import '../models/node.dart';
 import '../models/node_health.dart';
 import '../models/sensor_reading.dart';
+import 'health_colors.dart';
 
 class NodeCard extends StatelessWidget {
   static const Set<String> _primaryUnits = <String>{'°C', '%RH', 'hPa'};
+  static const double _staleOpacity = 0.6;
 
   final Node node;
   final String gatewayName;
   final String? alias;
+  final bool isStale;
+  final DateTime? lastSuccessAt;
   final VoidCallback? onTap;
 
   const NodeCard({
@@ -18,6 +22,8 @@ class NodeCard extends StatelessWidget {
     required this.node,
     required this.gatewayName,
     this.alias,
+    this.isStale = false,
+    this.lastSuccessAt,
     this.onTap,
   });
 
@@ -42,115 +48,122 @@ class NodeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final primaryReadings = _extractPrimaryReadings();
     final batteryPct = node.batteryPercent.round();
-    final signalColor = _signalColor(
-      node.signalQuality,
-      theme.brightness == Brightness.dark,
+    final batteryColor = batteryColorFor(
+      classifyBatteryLevel(node.batteryPercent),
+      isDark: isDark,
     );
+    final signalColor = signalColorFor(node.signalQuality, isDark: isDark);
+    final ageLabel = isStale
+        ? _formatStaleLabel(l10n, lastSuccessAt)
+        : _formatAge(l10n, node.ageS);
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          _displayName,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+    return Opacity(
+      opacity: isStale ? _staleOpacity : 1.0,
+      child: Card(
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            _displayName,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          gatewayName,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                          const SizedBox(height: 2),
+                          Text(
+                            gatewayName,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+                    Text(
+                      ageLabel,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: isStale
+                            ? theme.colorScheme.error
+                            : theme.colorScheme.onSurfaceVariant,
+                        fontWeight:
+                            isStale ? FontWeight.w600 : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (primaryReadings.isEmpty)
                   Text(
-                    _formatAge(l10n, node.ageS),
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    l10n.noPrimaryReadings,
+                    style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
+                  )
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: primaryReadings
+                        .map((reading) => _ReadingHighlight(reading: reading))
+                        .toList(),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (primaryReadings.isEmpty)
-                Text(
-                  l10n.noPrimaryReadings,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                )
-              else
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: primaryReadings
-                      .map((reading) => _ReadingHighlight(reading: reading))
-                      .toList(),
+                const SizedBox(height: 12),
+                Row(
+                  children: <Widget>[
+                    Icon(
+                      batteryIconFor(batteryPct),
+                      size: 18,
+                      color: batteryColor,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$batteryPct%',
+                      style: TextStyle(color: batteryColor),
+                    ),
+                    const SizedBox(width: 16),
+                    Icon(
+                      Icons.signal_cellular_alt,
+                      size: 18,
+                      color: signalColor,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${_formatValue(node.snrDb)} dB',
+                      style: TextStyle(color: signalColor),
+                    ),
+                  ],
                 ),
-              const SizedBox(height: 12),
-              Row(
-                children: <Widget>[
-                  Icon(_batteryIcon(batteryPct), size: 18),
-                  const SizedBox(width: 4),
-                  Text('$batteryPct%'),
-                  const SizedBox(width: 16),
-                  Icon(
-                    Icons.signal_cellular_alt,
-                    size: 18,
-                    color: signalColor,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${_formatValue(node.snrDb)} dB',
-                    style: TextStyle(color: signalColor),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  IconData _batteryIcon(int percent) {
-    if (percent >= 80) {
-      return Icons.battery_full;
+  String _formatStaleLabel(AppLocalizations l10n, DateTime? timestamp) {
+    if (timestamp == null) {
+      return l10n.staleLabel;
     }
-    if (percent >= 35) {
-      return Icons.battery_4_bar;
-    }
-    return Icons.battery_alert;
-  }
-
-  Color _signalColor(SignalQuality quality, bool isDark) {
-    switch (quality) {
-      case SignalQuality.excellent:
-        return isDark ? Colors.green.shade300 : Colors.green.shade700;
-      case SignalQuality.acceptable:
-        return isDark ? Colors.orange.shade300 : Colors.orange.shade800;
-      case SignalQuality.poor:
-        return isDark ? Colors.red.shade300 : Colors.red.shade700;
-    }
+    final elapsedSeconds = DateTime.now().difference(timestamp).inSeconds;
+    final clampedSeconds = elapsedSeconds < 0 ? 0 : elapsedSeconds;
+    return l10n.staleAge(_formatAge(l10n, clampedSeconds));
   }
 
   String _formatAge(AppLocalizations l10n, int ageSeconds) {
