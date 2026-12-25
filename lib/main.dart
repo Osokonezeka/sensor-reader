@@ -101,6 +101,16 @@ class _SensorReaderAppState extends State<SensorReaderApp> {
     await widget.storageService.saveLocale(locale);
   }
 
+  void _handleBackupRestored() {
+    setState(() {
+      _themeMode = widget.storageService.loadThemeMode();
+      _autoRefreshEnabled = widget.storageService.isAutoRefreshEnabled();
+      _refreshIntervalSeconds =
+          widget.storageService.loadRefreshIntervalSeconds();
+      _locale = widget.storageService.loadLocale();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -130,6 +140,7 @@ class _SensorReaderAppState extends State<SensorReaderApp> {
         onAutoRefreshChanged: _handleAutoRefreshChanged,
         onRefreshIntervalChanged: _handleRefreshIntervalChanged,
         onLocaleChanged: _handleLocaleChanged,
+        onBackupRestored: _handleBackupRestored,
       ),
     );
   }

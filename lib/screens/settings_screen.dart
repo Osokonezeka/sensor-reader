@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/background_sync_service.dart';
+import '../services/backup_service.dart';
 import '../services/battery_settings_service.dart';
 import '../services/history_service.dart';
 import '../services/storage_service.dart';
@@ -17,6 +18,7 @@ class SettingsScreen extends StatefulWidget {
   final ValueChanged<bool> onAutoRefreshChanged;
   final ValueChanged<int> onRefreshIntervalChanged;
   final ValueChanged<Locale?> onLocaleChanged;
+  final VoidCallback? onBackupRestored;
 
   const SettingsScreen({
     super.key,
@@ -30,6 +32,7 @@ class SettingsScreen extends StatefulWidget {
     required this.onAutoRefreshChanged,
     required this.onRefreshIntervalChanged,
     required this.onLocaleChanged,
+    this.onBackupRestored,
   });
 
   @override
@@ -259,6 +262,84 @@ class _SettingsScreenState extends State<SettingsScreen>
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(content: Text(l10n.historyCleared(deleted))),
+      );
+  }
+
+  Future<void> _exportBackup() async {
+    final l10n = AppLocalizations.of(context);
+    try {
+      await exportBackupFile(widget.storageService);
+    } on Exception catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(l10n.backupExportError(error.toString()))),
+        );
+    }
+  }
+
+  Future<void> _importBackup() async {
+    final l10n = AppLocalizations.of(context);
+    final BackupData? backup;
+    try {
+      backup = await pickAndParseBackupFile();
+    } on Exception catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(l10n.backupImportError(error.toString()))),
+        );
+      return;
+    }
+
+    if (backup == null || !mounted) {
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (confirmContext) => AlertDialog(
+        title: Text(l10n.importBackupTitle),
+        content: Text(
+          l10n.importBackupConfirm(
+            backup!.gateways.length,
+            backup.alertRules.length,
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(confirmContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(confirmContext).pop(true),
+            child: Text(l10n.restore),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    await applyBackupData(widget.storageService, backup);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _retentionDays = backup!.retentionDays;
+    });
+    widget.onBackupRestored?.call();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(l10n.backupRestored)),
       );
   }
 
@@ -620,6 +701,34 @@ class _SettingsScreenState extends State<SettingsScreen>
                   : _showClearHistoryDialog,
               icon: const Icon(Icons.delete_outline),
               label: Text(l10n.clearHistory),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _exportBackup,
+                    icon: const Icon(Icons.upload_file),
+                    label: Text(
+                      l10n.exportBackup,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _importBackup,
+                    icon: const Icon(Icons.download),
+                    label: Text(
+                      l10n.importBackup,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

@@ -20,6 +20,7 @@ class AppShell extends StatefulWidget {
   final ValueChanged<bool> onAutoRefreshChanged;
   final ValueChanged<int> onRefreshIntervalChanged;
   final ValueChanged<Locale?> onLocaleChanged;
+  final VoidCallback? onBackupRestored;
 
   const AppShell({
     super.key,
@@ -34,6 +35,7 @@ class AppShell extends StatefulWidget {
     required this.onAutoRefreshChanged,
     required this.onRefreshIntervalChanged,
     required this.onLocaleChanged,
+    this.onBackupRestored,
   });
 
   @override
@@ -47,6 +49,7 @@ class _AppShellState extends State<AppShell> {
   late final ApiClient _apiClient;
   late final bool _ownsApiClient;
   int _selectedIndex = _homeTabIndex;
+  int _restoreVersion = 0;
 
   @override
   void initState() {
@@ -72,12 +75,20 @@ class _AppShellState extends State<AppShell> {
     });
   }
 
+  void _handleBackupRestored() {
+    setState(() {
+      _restoreVersion++;
+    });
+    widget.onBackupRestored?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       body: IndexedStack(
+        key: ValueKey<int>(_restoreVersion),
         index: _selectedIndex,
         children: <Widget>[
           HomeScreen(
@@ -104,6 +115,7 @@ class _AppShellState extends State<AppShell> {
             onAutoRefreshChanged: widget.onAutoRefreshChanged,
             onRefreshIntervalChanged: widget.onRefreshIntervalChanged,
             onLocaleChanged: widget.onLocaleChanged,
+            onBackupRestored: _handleBackupRestored,
           ),
         ],
       ),

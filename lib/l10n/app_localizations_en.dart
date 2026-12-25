@@ -429,6 +429,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyStorageUnavailable => 'History database is unavailable.';
 
   @override
+  String get exportBackup => 'Export backup';
+
+  @override
+  String get importBackup => 'Import backup';
+
+  @override
+  String get importBackupTitle => 'Restore backup';
+
+  @override
+  String importBackupConfirm(int gateways, int rules) =>
+      'Replace current settings with this backup ($gateways gateways, '
+      '$rules alert rules)?';
+
+  @override
+  String get restore => 'Restore';
+
+  @override
+  String get backupRestored => 'Backup restored.';
+
+  @override
+  String backupExportError(String error) => 'Could not export backup: $error';
+
+  @override
+  String backupImportError(String error) => 'Invalid backup file: $error';
+
+  @override
   String get alertsTooltip => 'Alerts';
 
   @override
