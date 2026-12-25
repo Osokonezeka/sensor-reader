@@ -76,4 +76,32 @@ void main() {
     expect(storage.loadThemeMode(), ThemeMode.dark);
     expect(storage.loadRefreshIntervalSeconds(), 30);
   });
+
+  testWidgets('switches visible labels between English and Polish', (
+    tester,
+  ) async {
+    await tester.pumpWidget(SensorReaderApp(storageService: storage));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('Language'), findsOneWidget);
+
+    await tester.tap(find.text('Polski'));
+    await tester.pumpAndSettle();
+    expect(find.text('Wygląd'), findsOneWidget);
+    expect(find.text('Język'), findsOneWidget);
+    expect(find.text('Główna'), findsOneWidget);
+    expect(find.text('Bramki'), findsOneWidget);
+    expect(find.text('Ustawienia'), findsWidgets);
+    expect(storage.loadLocale(), const Locale('pl'));
+
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Gateways'), findsOneWidget);
+    expect(storage.loadLocale(), const Locale('en'));
+  });
 }

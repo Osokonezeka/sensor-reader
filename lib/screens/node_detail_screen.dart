@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/api_error_localizer.dart';
+import '../l10n/app_localizations.dart';
 import '../models/gateway_config.dart';
 import '../models/historical_reading.dart';
 import '../models/node.dart';
@@ -84,11 +86,12 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
       setState(() {
         _isLoadingHistory = false;
       });
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('Could not load historical readings: $error'),
+            content: Text(l10n.loadHistoryError(error.toString())),
           ),
         );
       return;
@@ -118,8 +121,15 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
     }
 
     if (!result.isSuccess) {
+      final l10n = AppLocalizations.of(context);
       setState(() {
-        _refreshError = result.errorMessage ?? 'Could not refresh node.';
+        _refreshError = localizeApiError(
+          l10n: l10n,
+          errorCode: result.errorCode,
+          errorDetail: result.errorDetail,
+          statusCode: result.statusCode,
+          fallbackMessage: result.errorMessage ?? l10n.couldNotRefreshNode,
+        );
       });
       return;
     }
@@ -138,11 +148,12 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
         if (!mounted) {
           return;
         }
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: Text('Could not save readings to local history: $error'),
+              content: Text(l10n.saveHistoryError(error.toString())),
             ),
           );
       }
@@ -179,15 +190,16 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final batteryPct = _node.batteryPercent.round();
-    final signalLabel = _signalLabel(_node.signalQuality);
+    final signalLabel = _signalLabel(l10n, _node.signalQuality);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(_displayName),
         actions: <Widget>[
           IconButton(
-            tooltip: 'Edit alias',
+            tooltip: l10n.editAliasTooltip,
             icon: const Icon(Icons.edit),
             onPressed: _editAlias,
           ),
@@ -215,39 +227,39 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
                   ),
                 ),
               _InfoCard(
-                title: 'Node & Gateway',
+                title: l10n.nodeAndGatewaySection,
                 rows: <(String, String)>[
-                  ('Display Name', _displayName),
-                  ('Node ID', _node.nodeId),
-                  ('Gateway', widget.gateway.name),
+                  (l10n.displayNameLabel, _displayName),
+                  (l10n.nodeIdLabel, _node.nodeId),
+                  (l10n.gatewayLabel, widget.gateway.name),
                   (
-                    'Gateway Address',
+                    l10n.gatewayAddressLabel,
                     '${widget.gateway.ip}:${widget.gateway.port}',
                   ),
                 ],
               ),
               const SizedBox(height: 8),
               _InfoCard(
-                title: 'Telemetry',
+                title: l10n.telemetrySection,
                 rows: <(String, String)>[
                   (
-                    'Battery',
+                    l10n.batteryLabel,
                     '${_node.vbatV.toStringAsFixed(2)} V ($batteryPct%)',
                   ),
                   (
-                    'Signal (SNR)',
+                    l10n.signalSnrLabel,
                     '${_formatValue(_node.snrDb)} dB ($signalLabel)',
                   ),
-                  ('RSSI', '${_formatValue(_node.rssiDbm)} dBm'),
-                  ('Last Refresh', '${_node.ageS}s ago'),
-                  ('Sequence (seq)', '${_node.seq}'),
-                  ('Updated At', '${_node.updatedAt}'),
+                  (l10n.rssiLabel, '${_formatValue(_node.rssiDbm)} dBm'),
+                  (l10n.lastRefreshLabel, l10n.ageSeconds(_node.ageS)),
+                  (l10n.sequenceLabel, '${_node.seq}'),
+                  (l10n.updatedAtLabel, '${_node.updatedAt}'),
                 ],
               ),
               const SizedBox(height: 8),
               _SensorsCard(sensors: _node.sensors),
               const SizedBox(height: 8),
-              _buildHistorySection(),
+              _buildHistorySection(l10n),
             ],
           ),
         ),
@@ -255,7 +267,7 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
     );
   }
 
-  Widget _buildHistorySection() {
+  Widget _buildHistorySection(AppLocalizations l10n) {
     final textTheme = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -263,7 +275,7 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Text(
-            'History',
+            l10n.historySection,
             style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
         ),
@@ -273,7 +285,7 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
               .map(
                 (days) => ButtonSegment<int>(
                   value: days,
-                  label: Text('${days}D'),
+                  label: Text(l10n.dayRangeLabel(days)),
                 ),
               )
               .toList(),
@@ -291,10 +303,10 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
         ),
         const SizedBox(height: 8),
         if (widget.historyService == null)
-          const Card(
+          Card(
             child: Padding(
-              padding: EdgeInsets.all(14),
-              child: Text('History storage is not available.'),
+              padding: const EdgeInsets.all(14),
+              child: Text(l10n.historyUnavailable),
             ),
           )
         else if (_isLoadingHistory && _historyBySensor.isEmpty)
@@ -303,10 +315,10 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
             child: Center(child: CircularProgressIndicator()),
           )
         else if (_node.sensors.isEmpty)
-          const Card(
+          Card(
             child: Padding(
-              padding: EdgeInsets.all(14),
-              child: Text('No sensors reported by this node.'),
+              padding: const EdgeInsets.all(14),
+              child: Text(l10n.noSensorsReported),
             ),
           )
         else
@@ -327,14 +339,14 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
     );
   }
 
-  String _signalLabel(SignalQuality quality) {
+  String _signalLabel(AppLocalizations l10n, SignalQuality quality) {
     switch (quality) {
       case SignalQuality.excellent:
-        return 'Excellent';
+        return l10n.signalExcellent;
       case SignalQuality.acceptable:
-        return 'Acceptable';
+        return l10n.signalAcceptable;
       case SignalQuality.poor:
-        return 'Poor';
+        return l10n.signalPoor;
     }
   }
 }
@@ -400,6 +412,7 @@ class _SensorsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
     return Card(
       child: Padding(
@@ -408,18 +421,18 @@ class _SensorsCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              'Sensors',
+              l10n.sensorsSection,
               style: textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 8),
             if (sensors.isEmpty)
-              const Text('No sensors reported by this node.')
+              Text(l10n.noSensorsReported)
             else
               for (final entry in sensors.entries) ...<Widget>[
                 Text(
-                  'Sensor ID: ${entry.key}',
+                  l10n.sensorIdLabel(entry.key),
                   style: textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -429,9 +442,13 @@ class _SensorsCard extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
-                      '${reading.displayName} (type ${reading.type}): '
-                      '${_formatValue(reading.value)} ${reading.displayUnit} '
-                      '(raw: ${reading.raw})',
+                      l10n.sensorReadingLine(
+                        reading.displayName,
+                        reading.type,
+                        _formatValue(reading.value),
+                        reading.displayUnit,
+                        reading.raw,
+                      ),
                     ),
                   ),
               ],
@@ -472,15 +489,17 @@ class _AliasDialogState extends State<_AliasDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return AlertDialog(
-      title: const Text('Edit Node Name'),
+      title: Text(l10n.editNodeNameTitle),
       content: TextField(
         controller: _controller,
         autofocus: true,
         decoration: InputDecoration(
-          labelText: 'Custom alias',
+          labelText: l10n.customAliasLabel,
           hintText: widget.nodeId,
-          helperText: 'Node ID (${widget.nodeId}) never changes.',
+          helperText: l10n.nodeIdHelper(widget.nodeId),
         ),
         textInputAction: TextInputAction.done,
         onSubmitted: (value) => Navigator.of(context).pop(value),
@@ -489,15 +508,15 @@ class _AliasDialogState extends State<_AliasDialog> {
         if (widget.currentAlias.isNotEmpty)
           TextButton(
             onPressed: () => Navigator.of(context).pop(''),
-            child: const Text('Clear'),
+            child: Text(l10n.clear),
           ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_controller.text),
-          child: const Text('Save'),
+          child: Text(l10n.save),
         ),
       ],
     );

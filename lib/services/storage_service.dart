@@ -11,7 +11,9 @@ class StorageService {
   static const String backgroundSyncKey = 'background_sync_enabled';
   static const String themeModeKey = 'theme_mode';
   static const String refreshIntervalSecondsKey = 'refresh_interval_seconds';
+  static const String localeCodeKey = 'locale_code';
   static const List<int> supportedRefreshIntervalsSeconds = <int>[5, 10, 30];
+  static const List<String> supportedLocaleCodes = <String>['en', 'pl'];
   static const int defaultRefreshIntervalSeconds = 5;
 
   final SharedPreferences _prefs;
@@ -155,5 +157,29 @@ class StorageService {
       );
     }
     await _prefs.setInt(refreshIntervalSecondsKey, seconds);
+  }
+
+  Locale? loadLocale() {
+    final code = _prefs.getString(localeCodeKey);
+    if (code != null && supportedLocaleCodes.contains(code)) {
+      return Locale(code);
+    }
+    return null;
+  }
+
+  Future<void> saveLocale(Locale? locale) async {
+    if (locale == null) {
+      await _prefs.remove(localeCodeKey);
+      return;
+    }
+    final code = locale.languageCode;
+    if (!supportedLocaleCodes.contains(code)) {
+      throw ArgumentError.value(
+        code,
+        'locale',
+        'Must be one of: ${supportedLocaleCodes.join(', ')}.',
+      );
+    }
+    await _prefs.setString(localeCodeKey, code);
   }
 }

@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:sensor_reader/l10n/app_localizations.dart';
 import 'package:sensor_reader/models/gateway_config.dart';
 import 'package:sensor_reader/screens/home_screen.dart';
 import 'package:sensor_reader/services/api_client.dart';
@@ -55,6 +56,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: HomeScreen(storageService: storage, apiClient: apiClient),
       ),
     );
@@ -98,6 +101,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: HomeScreen(storageService: storage, apiClient: apiClient),
       ),
     );
@@ -123,6 +128,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: HomeScreen(storageService: storage, apiClient: apiClient),
       ),
     );

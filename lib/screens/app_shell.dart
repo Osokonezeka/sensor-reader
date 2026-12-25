@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../services/api_client.dart';
 import '../services/history_service.dart';
 import '../services/storage_service.dart';
@@ -13,8 +14,10 @@ class AppShell extends StatefulWidget {
   final ApiClient? apiClient;
   final ThemeMode themeMode;
   final int refreshIntervalSeconds;
+  final Locale? locale;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<int> onRefreshIntervalChanged;
+  final ValueChanged<Locale?> onLocaleChanged;
 
   const AppShell({
     super.key,
@@ -23,8 +26,10 @@ class AppShell extends StatefulWidget {
     this.apiClient,
     required this.themeMode,
     required this.refreshIntervalSeconds,
+    this.locale,
     required this.onThemeModeChanged,
     required this.onRefreshIntervalChanged,
+    required this.onLocaleChanged,
   });
 
   @override
@@ -65,6 +70,8 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Scaffold(
       body: IndexedStack(
         index: _selectedIndex,
@@ -85,29 +92,31 @@ class _AppShellState extends State<AppShell> {
             storageService: widget.storageService,
             themeMode: widget.themeMode,
             refreshIntervalSeconds: widget.refreshIntervalSeconds,
+            locale: widget.locale,
             onThemeModeChanged: widget.onThemeModeChanged,
             onRefreshIntervalChanged: widget.onRefreshIntervalChanged,
+            onLocaleChanged: widget.onLocaleChanged,
           ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _selectTab,
-        destinations: const <NavigationDestination>[
+        destinations: <NavigationDestination>[
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home),
+            label: l10n.navHome,
           ),
           NavigationDestination(
-            icon: Icon(Icons.router_outlined),
-            selectedIcon: Icon(Icons.router),
-            label: 'Gateways',
+            icon: const Icon(Icons.router_outlined),
+            selectedIcon: const Icon(Icons.router),
+            label: l10n.navGateways,
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings),
+            label: l10n.navSettings,
           ),
         ],
       ),

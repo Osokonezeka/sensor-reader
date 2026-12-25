@@ -1,0 +1,325 @@
+import 'app_localizations.dart';
+
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Sensor Reader';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navGateways => 'Gateways';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get pauseAutoRefresh => 'Pause auto-refresh';
+
+  @override
+  String get resumeAutoRefresh => 'Resume auto-refresh';
+
+  @override
+  String lastUpdated(String time) => 'Last updated: $time';
+
+  @override
+  String get noGatewaysConfigured => 'No gateways configured yet.';
+
+  @override
+  String get manageGateways => 'Manage Gateways';
+
+  @override
+  String get noNodesLoaded => 'No nodes could be loaded.';
+
+  @override
+  String get noNodesReturned => 'No nodes returned by your gateways yet.';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String gatewayOffline(String name) => '$name • Offline';
+
+  @override
+  String get unableToReachGateway => 'Unable to reach gateway.';
+
+  @override
+  String saveHistoryError(String error) =>
+      'Could not save readings to local history: $error';
+
+  @override
+  String loadHistoryError(String error) =>
+      'Could not load historical readings: $error';
+
+  @override
+  String get noPrimaryReadings => 'No primary readings available.';
+
+  @override
+  String ageSeconds(int seconds) => '${seconds}s ago';
+
+  @override
+  String ageMinutes(int minutes) => '${minutes}m ago';
+
+  @override
+  String ageMinutesSeconds(int minutes, int seconds) =>
+      '${minutes}m ${seconds}s ago';
+
+  @override
+  String ageHours(int hours) => '${hours}h ago';
+
+  @override
+  String get gatewaysTitle => 'Gateways';
+
+  @override
+  String get noGatewaysAdded =>
+      'No gateways added yet. Tap + to add a gateway.';
+
+  @override
+  String get editGatewayTooltip => 'Edit gateway';
+
+  @override
+  String get deleteGatewayTooltip => 'Delete gateway';
+
+  @override
+  String get addGatewayTooltip => 'Add gateway';
+
+  @override
+  String get deleteGatewayTitle => 'Delete Gateway';
+
+  @override
+  String deleteGatewayConfirm(String name, String ip) =>
+      'Delete "$name" ($ip)?';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get clear => 'Clear';
+
+  @override
+  String gatewayAdded(String name) => 'Gateway "$name" added.';
+
+  @override
+  String gatewayUpdated(String name) => 'Gateway "$name" updated.';
+
+  @override
+  String gatewayDeleted(String name) => 'Gateway "$name" deleted.';
+
+  @override
+  String get addGatewayTitle => 'Add Gateway';
+
+  @override
+  String get editGatewayTitle => 'Edit Gateway';
+
+  @override
+  String get nameLabel => 'Name';
+
+  @override
+  String get nameHint => 'e.g. Home Gateway';
+
+  @override
+  String get nameValidationError => 'Enter a gateway name.';
+
+  @override
+  String get ipLabel => 'IP Address';
+
+  @override
+  String get ipHint => 'e.g. 192.168.1.50';
+
+  @override
+  String get ipValidationError => 'Enter a valid IPv4 address.';
+
+  @override
+  String get portLabel => 'Port';
+
+  @override
+  String get portValidationError => 'Enter a port between 1 and 65535.';
+
+  @override
+  String get testConnection => 'Test Connection';
+
+  @override
+  String get testingConnection => 'Testing...';
+
+  @override
+  String get editAliasTooltip => 'Edit alias';
+
+  @override
+  String get editNodeNameTitle => 'Edit Node Name';
+
+  @override
+  String get customAliasLabel => 'Custom alias';
+
+  @override
+  String nodeIdHelper(String nodeId) => 'Node ID ($nodeId) never changes.';
+
+  @override
+  String get nodeAndGatewaySection => 'Node & Gateway';
+
+  @override
+  String get displayNameLabel => 'Display Name';
+
+  @override
+  String get nodeIdLabel => 'Node ID';
+
+  @override
+  String get gatewayLabel => 'Gateway';
+
+  @override
+  String get gatewayAddressLabel => 'Gateway Address';
+
+  @override
+  String get telemetrySection => 'Telemetry';
+
+  @override
+  String get batteryLabel => 'Battery';
+
+  @override
+  String get signalSnrLabel => 'Signal (SNR)';
+
+  @override
+  String get rssiLabel => 'RSSI';
+
+  @override
+  String get lastRefreshLabel => 'Last Refresh';
+
+  @override
+  String get sequenceLabel => 'Sequence (seq)';
+
+  @override
+  String get updatedAtLabel => 'Updated At';
+
+  @override
+  String get signalExcellent => 'Excellent';
+
+  @override
+  String get signalAcceptable => 'Acceptable';
+
+  @override
+  String get signalPoor => 'Poor';
+
+  @override
+  String get sensorsSection => 'Sensors';
+
+  @override
+  String sensorIdLabel(String sensorId) => 'Sensor ID: $sensorId';
+
+  @override
+  String sensorReadingLine(
+    String name,
+    int type,
+    String value,
+    String unit,
+    int raw,
+  ) =>
+      '$name (type $type): $value $unit (raw: $raw)';
+
+  @override
+  String get noSensorsReported => 'No sensors reported by this node.';
+
+  @override
+  String get historySection => 'History';
+
+  @override
+  String get historyUnavailable => 'History storage is not available.';
+
+  @override
+  String get couldNotRefreshNode => 'Could not refresh node.';
+
+  @override
+  String dayRangeLabel(int days) => '${days}D';
+
+  @override
+  String get notEnoughData => 'Not enough data yet';
+
+  @override
+  String get statMin => 'Min';
+
+  @override
+  String get statAvg => 'Avg';
+
+  @override
+  String get statMax => 'Max';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get appearanceSection => 'Appearance';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get languageSection => 'Language';
+
+  @override
+  String get languageSystem => 'System default';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languagePolish => 'Polski';
+
+  @override
+  String get refreshAndSyncSection => 'Refresh & Sync';
+
+  @override
+  String get refreshIntervalDescription =>
+      'Live refresh interval while the app is open.';
+
+  @override
+  String secondsLabel(int seconds) => '${seconds}s';
+
+  @override
+  String get backgroundSyncTitle => 'Background sync (~15 min)';
+
+  @override
+  String get backgroundSyncSubtitle =>
+      'Saves readings when closed while on your local network.';
+
+  @override
+  String get backgroundSyncError =>
+      'Could not update background sync schedule.';
+
+  @override
+  String get apiGatewayReachable => 'Gateway reachable.';
+
+  @override
+  String get apiInvalidConfig => 'Invalid gateway IP address or port.';
+
+  @override
+  String get apiEmptyNodeId => 'Node ID cannot be empty.';
+
+  @override
+  String apiHttpError(int statusCode) => 'Gateway returned HTTP $statusCode.';
+
+  @override
+  String apiTimeout(String duration) => 'Connection timed out after $duration.';
+
+  @override
+  String apiUnreachable(String address) =>
+      'Could not reach gateway at $address.';
+
+  @override
+  String apiNetworkError(String details) => 'Network error: $details';
+
+  @override
+  String apiInvalidFormat(String details) =>
+      'Invalid response format: $details';
+}
