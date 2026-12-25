@@ -241,6 +241,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyUnavailable => 'History storage is not available.';
 
   @override
+  String get exportCsvTooltip => 'Export CSV';
+
+  @override
+  String get noHistoryToExport =>
+      'No historical data to export for this range.';
+
+  @override
+  String exportCsvError(String error) => 'Could not export CSV: $error';
+
+  @override
   String get couldNotRefreshNode => 'Could not refresh node.';
 
   @override

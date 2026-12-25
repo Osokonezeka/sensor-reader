@@ -243,6 +243,17 @@ class AppLocalizationsPl extends AppLocalizations {
   String get historyUnavailable => 'Pamięć historii jest niedostępna.';
 
   @override
+  String get exportCsvTooltip => 'Eksportuj CSV';
+
+  @override
+  String get noHistoryToExport =>
+      'Brak danych historycznych do eksportu w tym zakresie.';
+
+  @override
+  String exportCsvError(String error) =>
+      'Nie udało się wyeksportować CSV: $error';
+
+  @override
   String get couldNotRefreshNode => 'Nie udało się odświeżyć węzła.';
 
   @override

@@ -357,4 +357,34 @@ void main() {
       expect(textWidget.style?.color, testCase.$2, reason: label);
     }
   });
+
+  testWidgets('shows snackbar when exporting CSV with no history data', (
+    tester,
+  ) async {
+    final store = _RecordingHistoryStore(<HistoricalReading>[]);
+    final history = HistoryService(store);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: NodeDetailScreen(
+          gateway: gateway,
+          initialNode: node,
+          storageService: storage,
+          apiClient: apiClient,
+          historyService: history,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Export CSV'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('No historical data to export for this range.'),
+      findsOneWidget,
+    );
+  });
 }

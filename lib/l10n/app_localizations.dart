@@ -115,6 +115,9 @@ abstract class AppLocalizations {
   String get noSensorsReported;
   String get historySection;
   String get historyUnavailable;
+  String get exportCsvTooltip;
+  String get noHistoryToExport;
+  String exportCsvError(String error);
   String get couldNotRefreshNode;
   String dayRangeLabel(int days);
   String get notEnoughData;
