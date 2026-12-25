@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/gateway_config.dart';
@@ -8,6 +9,10 @@ class StorageService {
   static const String gatewaysKey = 'gateways';
   static const String nodeAliasesKey = 'node_aliases';
   static const String backgroundSyncKey = 'background_sync_enabled';
+  static const String themeModeKey = 'theme_mode';
+  static const String refreshIntervalSecondsKey = 'refresh_interval_seconds';
+  static const List<int> supportedRefreshIntervalsSeconds = <int>[5, 10, 30];
+  static const int defaultRefreshIntervalSeconds = 5;
 
   final SharedPreferences _prefs;
 
@@ -116,5 +121,39 @@ class StorageService {
 
   Future<void> setBackgroundSyncEnabled(bool enabled) async {
     await _prefs.setBool(backgroundSyncKey, enabled);
+  }
+
+  ThemeMode loadThemeMode() {
+    switch (_prefs.getString(themeModeKey)) {
+      case 'light':
+        return ThemeMode.light;
+      case 'dark':
+        return ThemeMode.dark;
+      default:
+        return ThemeMode.system;
+    }
+  }
+
+  Future<void> saveThemeMode(ThemeMode mode) async {
+    await _prefs.setString(themeModeKey, mode.name);
+  }
+
+  int loadRefreshIntervalSeconds() {
+    final saved = _prefs.getInt(refreshIntervalSecondsKey);
+    if (saved != null && supportedRefreshIntervalsSeconds.contains(saved)) {
+      return saved;
+    }
+    return defaultRefreshIntervalSeconds;
+  }
+
+  Future<void> saveRefreshIntervalSeconds(int seconds) async {
+    if (!supportedRefreshIntervalsSeconds.contains(seconds)) {
+      throw ArgumentError.value(
+        seconds,
+        'seconds',
+        'Must be one of: ${supportedRefreshIntervalsSeconds.join(', ')}.',
+      );
+    }
+    await _prefs.setInt(refreshIntervalSecondsKey, seconds);
   }
 }

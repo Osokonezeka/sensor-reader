@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'screens/home_screen.dart';
+import 'screens/app_shell.dart';
 import 'services/background_sync_service.dart';
 import 'services/history_service.dart';
 import 'services/storage_service.dart';
@@ -31,7 +31,7 @@ Future<void> main() async {
   );
 }
 
-class SensorReaderApp extends StatelessWidget {
+class SensorReaderApp extends StatefulWidget {
   final StorageService storageService;
   final HistoryService? historyService;
 
@@ -42,16 +42,57 @@ class SensorReaderApp extends StatelessWidget {
   });
 
   @override
+  State<SensorReaderApp> createState() => _SensorReaderAppState();
+}
+
+class _SensorReaderAppState extends State<SensorReaderApp> {
+  late ThemeMode _themeMode;
+  late int _refreshIntervalSeconds;
+
+  @override
+  void initState() {
+    super.initState();
+    _themeMode = widget.storageService.loadThemeMode();
+    _refreshIntervalSeconds =
+        widget.storageService.loadRefreshIntervalSeconds();
+  }
+
+  Future<void> _handleThemeModeChanged(ThemeMode mode) async {
+    setState(() {
+      _themeMode = mode;
+    });
+    await widget.storageService.saveThemeMode(mode);
+  }
+
+  Future<void> _handleRefreshIntervalChanged(int seconds) async {
+    setState(() {
+      _refreshIntervalSeconds = seconds;
+    });
+    await widget.storageService.saveRefreshIntervalSeconds(seconds);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Sensor Reader',
+      themeMode: _themeMode,
       theme: ThemeData(
         colorSchemeSeed: Colors.teal,
+        brightness: Brightness.light,
         useMaterial3: true,
       ),
-      home: HomeScreen(
-        storageService: storageService,
-        historyService: historyService,
+      darkTheme: ThemeData(
+        colorSchemeSeed: Colors.teal,
+        brightness: Brightness.dark,
+        useMaterial3: true,
+      ),
+      home: AppShell(
+        storageService: widget.storageService,
+        historyService: widget.historyService,
+        themeMode: _themeMode,
+        refreshIntervalSeconds: _refreshIntervalSeconds,
+        onThemeModeChanged: _handleThemeModeChanged,
+        onRefreshIntervalChanged: _handleRefreshIntervalChanged,
       ),
     );
   }

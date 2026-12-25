@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -140,6 +141,55 @@ void main() {
       storage = await StorageService.create();
 
       expect(storage.loadNodeAliases(), isEmpty);
+    });
+  });
+
+  group('StorageService theme and refresh interval', () {
+    test('defaults theme mode to system and persists changes', () async {
+      expect(storage.loadThemeMode(), ThemeMode.system);
+
+      await storage.saveThemeMode(ThemeMode.dark);
+      var reopened = await StorageService.create();
+      expect(reopened.loadThemeMode(), ThemeMode.dark);
+
+      await reopened.saveThemeMode(ThemeMode.light);
+      reopened = await StorageService.create();
+      expect(reopened.loadThemeMode(), ThemeMode.light);
+    });
+
+    test('falls back to system theme on unknown stored value', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        StorageService.themeModeKey: 'sepia',
+      });
+      storage = await StorageService.create();
+
+      expect(storage.loadThemeMode(), ThemeMode.system);
+    });
+
+    test('defaults refresh interval to 5s and persists valid values', () async {
+      expect(storage.loadRefreshIntervalSeconds(), 5);
+
+      await storage.saveRefreshIntervalSeconds(10);
+      var reopened = await StorageService.create();
+      expect(reopened.loadRefreshIntervalSeconds(), 10);
+
+      await reopened.saveRefreshIntervalSeconds(30);
+      reopened = await StorageService.create();
+      expect(reopened.loadRefreshIntervalSeconds(), 30);
+    });
+
+    test('falls back to 5s on invalid stored interval and rejects bad saves',
+        () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        StorageService.refreshIntervalSecondsKey: 99,
+      });
+      storage = await StorageService.create();
+      expect(storage.loadRefreshIntervalSeconds(), 5);
+
+      expect(
+        () => storage.saveRefreshIntervalSeconds(15),
+        throwsArgumentError,
+      );
     });
   });
 }

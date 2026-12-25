@@ -96,7 +96,9 @@ class SensorChart extends StatelessWidget {
   }
 
   Widget _buildLineChart(BuildContext context, SensorStats stats) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final minX = readings.first.timestampMs.toDouble();
     final maxX = readings.last.timestampMs.toDouble();
     final xSpan = maxX - minX;
@@ -115,7 +117,17 @@ class SensorChart extends StatelessWidget {
         maxX: maxX,
         minY: minY,
         maxY: maxY,
-        gridData: const FlGridData(show: true),
+        gridData: FlGridData(
+          show: true,
+          getDrawingHorizontalLine: (_) => FlLine(
+            color: colorScheme.outlineVariant,
+            strokeWidth: 1,
+          ),
+          getDrawingVerticalLine: (_) => FlLine(
+            color: colorScheme.outlineVariant,
+            strokeWidth: 1,
+          ),
+        ),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(
@@ -134,7 +146,10 @@ class SensorChart extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 4),
                   child: Text(
                     '${_formatValue(value)}$suffix',
-                    style: const TextStyle(fontSize: 10),
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 );
@@ -155,7 +170,10 @@ class SensorChart extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     _formatAxisTime(dt, days),
-                    style: const TextStyle(fontSize: 10),
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 );
               },
@@ -165,6 +183,7 @@ class SensorChart extends StatelessWidget {
         lineTouchData: LineTouchData(
           enabled: true,
           touchTooltipData: LineTouchTooltipData(
+            getTooltipColor: (_) => colorScheme.inverseSurface,
             getTooltipItems: (touchedSpots) {
               return touchedSpots.map((spot) {
                 final dt = DateTime.fromMillisecondsSinceEpoch(
@@ -174,8 +193,8 @@ class SensorChart extends StatelessWidget {
                 final suffix = unit.isEmpty ? '' : ' $unit';
                 return LineTooltipItem(
                   '${_formatValue(spot.y)}$suffix\n${_formatTooltipTime(dt)}',
-                  const TextStyle(
-                    color: Colors.white,
+                  TextStyle(
+                    color: colorScheme.onInverseSurface,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
@@ -193,7 +212,7 @@ class SensorChart extends StatelessWidget {
             dotData: FlDotData(show: readings.length <= 24),
             belowBarData: BarAreaData(
               show: true,
-              color: colorScheme.primary.withAlpha(30),
+              color: colorScheme.primary.withAlpha(isDark ? 45 : 30),
             ),
           ),
         ],
