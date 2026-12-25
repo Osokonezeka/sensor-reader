@@ -7,9 +7,11 @@ import '../services/storage_service.dart';
 class SettingsScreen extends StatefulWidget {
   final StorageService storageService;
   final ThemeMode themeMode;
+  final bool autoRefreshEnabled;
   final int refreshIntervalSeconds;
   final Locale? locale;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final ValueChanged<bool> onAutoRefreshChanged;
   final ValueChanged<int> onRefreshIntervalChanged;
   final ValueChanged<Locale?> onLocaleChanged;
 
@@ -17,9 +19,11 @@ class SettingsScreen extends StatefulWidget {
     super.key,
     required this.storageService,
     required this.themeMode,
+    this.autoRefreshEnabled = true,
     required this.refreshIntervalSeconds,
     this.locale,
     required this.onThemeModeChanged,
+    required this.onAutoRefreshChanged,
     required this.onRefreshIntervalChanged,
     required this.onLocaleChanged,
   });
@@ -135,21 +139,39 @@ class _SettingsScreenState extends State<SettingsScreen>
             ),
             const SizedBox(height: 8),
             SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(
+                padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
+                  EdgeInsets.symmetric(horizontal: 8),
+                ),
+              ),
               segments: <ButtonSegment<ThemeMode>>[
                 ButtonSegment<ThemeMode>(
                   value: ThemeMode.system,
-                  icon: const Icon(Icons.brightness_auto),
-                  label: Text(l10n.themeSystem),
+                  label: Text(
+                    l10n.themeSystem,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 ButtonSegment<ThemeMode>(
                   value: ThemeMode.light,
-                  icon: const Icon(Icons.light_mode),
-                  label: Text(l10n.themeLight),
+                  label: Text(
+                    l10n.themeLight,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 ButtonSegment<ThemeMode>(
                   value: ThemeMode.dark,
-                  icon: const Icon(Icons.dark_mode),
-                  label: Text(l10n.themeDark),
+                  label: Text(
+                    l10n.themeDark,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
               selected: <ThemeMode>{widget.themeMode},
@@ -165,24 +187,47 @@ class _SettingsScreenState extends State<SettingsScreen>
               ),
             ),
             const SizedBox(height: 8),
-            SegmentedButton<String>(
-              segments: <ButtonSegment<String>>[
-                ButtonSegment<String>(
+            DropdownButtonFormField<String>(
+              key: ValueKey<String>(selectedLocale),
+              initialValue: selectedLocale,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
+              ),
+              items: <DropdownMenuItem<String>>[
+                DropdownMenuItem<String>(
                   value: _systemLocaleValue,
-                  label: Text(l10n.languageSystem),
+                  child: Text(
+                    '🌐 ${l10n.languageSystem}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                ButtonSegment<String>(
+                DropdownMenuItem<String>(
                   value: 'en',
-                  label: Text(l10n.languageEnglish),
+                  child: Text(
+                    '🇬🇧 ${l10n.languageEnglish}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                ButtonSegment<String>(
+                DropdownMenuItem<String>(
                   value: 'pl',
-                  label: Text(l10n.languagePolish),
+                  child: Text(
+                    '🇵🇱 ${l10n.languagePolish}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
-              selected: <String>{selectedLocale},
-              onSelectionChanged: (selection) {
-                final code = selection.first;
+              onChanged: (code) {
+                if (code == null) {
+                  return;
+                }
                 widget.onLocaleChanged(
                   code == _systemLocaleValue ? null : Locale(code),
                 );
@@ -195,6 +240,13 @@ class _SettingsScreenState extends State<SettingsScreen>
                 fontWeight: FontWeight.w600,
               ),
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.autoRefreshTitle),
+              subtitle: Text(l10n.autoRefreshSubtitle),
+              value: widget.autoRefreshEnabled,
+              onChanged: widget.onAutoRefreshChanged,
+            ),
             const SizedBox(height: 4),
             Text(
               l10n.refreshIntervalDescription,
@@ -202,18 +254,25 @@ class _SettingsScreenState extends State<SettingsScreen>
             ),
             const SizedBox(height: 8),
             SegmentedButton<int>(
+              showSelectedIcon: false,
               segments: StorageService.supportedRefreshIntervalsSeconds
                   .map(
                     (seconds) => ButtonSegment<int>(
                       value: seconds,
-                      label: Text(l10n.secondsLabel(seconds)),
+                      label: Text(
+                        l10n.secondsLabel(seconds),
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
                     ),
                   )
                   .toList(),
               selected: <int>{widget.refreshIntervalSeconds},
-              onSelectionChanged: (selection) {
-                widget.onRefreshIntervalChanged(selection.first);
-              },
+              onSelectionChanged: widget.autoRefreshEnabled
+                  ? (selection) {
+                      widget.onRefreshIntervalChanged(selection.first);
+                    }
+                  : null,
             ),
             const SizedBox(height: 16),
             const Divider(height: 1),

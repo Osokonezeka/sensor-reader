@@ -55,6 +55,7 @@ class SensorReaderApp extends StatefulWidget {
 
 class _SensorReaderAppState extends State<SensorReaderApp> {
   late ThemeMode _themeMode;
+  late bool _autoRefreshEnabled;
   late int _refreshIntervalSeconds;
   Locale? _locale;
 
@@ -62,6 +63,7 @@ class _SensorReaderAppState extends State<SensorReaderApp> {
   void initState() {
     super.initState();
     _themeMode = widget.storageService.loadThemeMode();
+    _autoRefreshEnabled = widget.storageService.isAutoRefreshEnabled();
     _refreshIntervalSeconds =
         widget.storageService.loadRefreshIntervalSeconds();
     _locale = widget.storageService.loadLocale();
@@ -72,6 +74,13 @@ class _SensorReaderAppState extends State<SensorReaderApp> {
       _themeMode = mode;
     });
     await widget.storageService.saveThemeMode(mode);
+  }
+
+  Future<void> _handleAutoRefreshChanged(bool enabled) async {
+    setState(() {
+      _autoRefreshEnabled = enabled;
+    });
+    await widget.storageService.setAutoRefreshEnabled(enabled);
   }
 
   Future<void> _handleRefreshIntervalChanged(int seconds) async {
@@ -110,9 +119,11 @@ class _SensorReaderAppState extends State<SensorReaderApp> {
         storageService: widget.storageService,
         historyService: widget.historyService,
         themeMode: _themeMode,
+        autoRefreshEnabled: _autoRefreshEnabled,
         refreshIntervalSeconds: _refreshIntervalSeconds,
         locale: _locale,
         onThemeModeChanged: _handleThemeModeChanged,
+        onAutoRefreshChanged: _handleAutoRefreshChanged,
         onRefreshIntervalChanged: _handleRefreshIntervalChanged,
         onLocaleChanged: _handleLocaleChanged,
       ),

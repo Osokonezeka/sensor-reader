@@ -134,6 +134,8 @@ abstract class AppLocalizations {
   String get languageEnglish;
   String get languagePolish;
   String get refreshAndSyncSection;
+  String get autoRefreshTitle;
+  String get autoRefreshSubtitle;
   String get refreshIntervalDescription;
   String secondsLabel(int seconds);
   String get backgroundSyncTitle;

@@ -302,6 +302,13 @@ class AppLocalizationsPl extends AppLocalizations {
   String get refreshAndSyncSection => 'Odświeżanie i synchronizacja';
 
   @override
+  String get autoRefreshTitle => 'Automatyczne odświeżanie';
+
+  @override
+  String get autoRefreshSubtitle =>
+      'Okresowo pobiera dane z bramek, gdy aplikacja jest otwarta.';
+
+  @override
   String get refreshIntervalDescription =>
       'Częstotliwość odświeżania, gdy aplikacja jest otwarta.';
 

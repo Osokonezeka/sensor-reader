@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sensor_reader/models/alert_rule.dart';
 import 'package:sensor_reader/models/gateway_config.dart';
+import 'package:sensor_reader/models/node.dart';
+import 'package:sensor_reader/models/sensor_reading.dart';
 import 'package:sensor_reader/services/storage_service.dart';
 
 void main() {
@@ -324,6 +326,72 @@ void main() {
       storage = await StorageService.create();
 
       expect(storage.loadAlertCooldowns(), isEmpty);
+    });
+  });
+
+  group('StorageService auto-refresh and cached nodes', () {
+    test('defaults auto-refresh to true and persists updates', () async {
+      expect(storage.isAutoRefreshEnabled(), isTrue);
+
+      await storage.setAutoRefreshEnabled(false);
+      final reopened = await StorageService.create();
+      expect(reopened.isAutoRefreshEnabled(), isFalse);
+    });
+
+    test('saves, loads, and prunes cached gateway nodes', () async {
+      expect(storage.loadCachedGatewayNodes(), isEmpty);
+
+      const node = Node(
+        nodeId: 'N1',
+        ageS: 4,
+        seq: 9,
+        rssiDbm: -72.5,
+        updatedAt: 500,
+        vbatV: 3.9,
+        snrDb: 11.5,
+        sensors: <String, List<SensorReading>>{
+          's1': <SensorReading>[
+            SensorReading(unit: '°C', type: 101, raw: 2150, value: 21.5),
+          ],
+        },
+      );
+      final fetchedAt = DateTime.utc(2026, 1, 2, 12, 0);
+
+      await storage.upsertCachedGatewayNodes(
+        gatewayId: 'gw-1',
+        nodes: const <String, Node>{'N1': node},
+        fetchedAt: fetchedAt,
+      );
+      await storage.upsertCachedGatewayNodes(
+        gatewayId: 'gw-2',
+        nodes: const <String, Node>{'N1': node},
+        fetchedAt: fetchedAt,
+      );
+
+      var reopened = await StorageService.create();
+      final cache = reopened.loadCachedGatewayNodes();
+      expect(cache.keys, containsAll(<String>['gw-1', 'gw-2']));
+      final loadedNode = cache['gw-1']!.nodes['N1']!;
+      expect(loadedNode.nodeId, 'N1');
+      expect(loadedNode.rssiDbm, -72.5);
+      expect(loadedNode.sensors['s1']!.single.value, 21.5);
+      expect(
+        cache['gw-1']!.fetchedAtMs,
+        fetchedAt.millisecondsSinceEpoch,
+      );
+
+      await reopened.pruneCachedGatewayNodes(const <String>{'gw-1'});
+      reopened = await StorageService.create();
+      expect(reopened.loadCachedGatewayNodes().keys, <String>['gw-1']);
+    });
+
+    test('returns empty map for corrupted cached nodes JSON', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        StorageService.cachedNodesKey: '{broken',
+      });
+      storage = await StorageService.create();
+
+      expect(storage.loadCachedGatewayNodes(), isEmpty);
     });
   });
 }

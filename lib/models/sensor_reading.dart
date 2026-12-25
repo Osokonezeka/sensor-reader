@@ -42,6 +42,15 @@ class SensorReading {
     );
   }
 
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'unit': unit,
+      'type': type,
+      'raw': raw,
+      'value': value,
+    };
+  }
+
   String get displayName =>
       SensorRegistry.resolve(type, fallbackUnit: unit).name;
 
