@@ -53,6 +53,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       <String, GatewayNodesResult>{};
   final Map<String, GatewayNodesResult> _failedResults =
       <String, GatewayNodesResult>{};
+  final Map<String, DateTime> _lastSuccessByGateway = <String, DateTime>{};
   DateTime? _lastUpdated;
   bool _isLoading = false;
 
@@ -146,6 +147,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         setState(() {
           _successfulResults.clear();
           _failedResults.clear();
+          _lastSuccessByGateway.clear();
           _isLoading = false;
         });
         return;
@@ -164,23 +166,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
 
       final activeIds = gateways.map((gateway) => gateway.id).toSet();
+      final fetchedAt = DateTime.now();
       var anySuccess = false;
 
       setState(() {
         _successfulResults.removeWhere((id, _) => !activeIds.contains(id));
         _failedResults.removeWhere((id, _) => !activeIds.contains(id));
+        _lastSuccessByGateway.removeWhere((id, _) => !activeIds.contains(id));
         for (final result in results) {
           final id = result.gateway.id;
           if (result.isSuccess) {
             _successfulResults[id] = result;
             _failedResults.remove(id);
+            _lastSuccessByGateway[id] = fetchedAt;
             anySuccess = true;
           } else {
             _failedResults[id] = result;
           }
         }
         if (anySuccess) {
-          _lastUpdated = DateTime.now();
+          _lastUpdated = fetchedAt;
         }
         _isLoading = false;
       });
@@ -316,11 +321,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
 
     for (final entry in nodeEntries) {
+      final gatewayId = entry.$1.id;
       items.add(
         NodeCard(
           node: entry.$2,
           gatewayName: entry.$1.name,
           alias: _aliases[entry.$2.nodeId],
+          isStale: _failedResults.containsKey(gatewayId),
+          lastSuccessAt: _lastSuccessByGateway[gatewayId],
           onTap: () => _openNodeDetail(entry.$1, entry.$2),
         ),
       );
@@ -415,7 +423,7 @@ class _GatewayErrorBanner extends StatelessWidget {
             ),
             TextButton(
               style: TextButton.styleFrom(
-                foregroundColor: colorScheme.onErrorContainer,
+                foregroundColor: colorScheme.error,
               ),
               onPressed: onRetry,
               child: Text(l10n.retry),

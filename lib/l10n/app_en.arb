@@ -62,6 +62,13 @@
       "hours": { "type": "int" }
     }
   },
+  "staleLabel": "Stale",
+  "staleAge": "Stale • {age}",
+  "@staleAge": {
+    "placeholders": {
+      "age": { "type": "String" }
+    }
+  },
   "gatewaysTitle": "Gateways",
   "noGatewaysAdded": "No gateways added yet. Tap + to add a gateway.",
   "editGatewayTooltip": "Edit gateway",

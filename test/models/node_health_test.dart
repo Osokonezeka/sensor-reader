@@ -17,6 +17,17 @@ void main() {
     });
   });
 
+  group('classifyBatteryLevel', () {
+    test('classifies battery percentage thresholds correctly', () {
+      expect(classifyBatteryLevel(0.0), BatteryLevel.low);
+      expect(classifyBatteryLevel(19.9), BatteryLevel.low);
+      expect(classifyBatteryLevel(20.0), BatteryLevel.medium);
+      expect(classifyBatteryLevel(50.0), BatteryLevel.medium);
+      expect(classifyBatteryLevel(50.1), BatteryLevel.high);
+      expect(classifyBatteryLevel(100.0), BatteryLevel.high);
+    });
+  });
+
   group('classifySignalQuality', () {
     test('classifies SNR boundaries correctly', () {
       expect(classifySignalQuality(-5.0), SignalQuality.poor);
