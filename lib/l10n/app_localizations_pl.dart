@@ -325,6 +325,60 @@ class AppLocalizationsPl extends AppLocalizations {
       'Reader, jeśli system opóźnia synchronizację w tle.';
 
   @override
+  String get alertsTooltip => 'Alerty';
+
+  @override
+  String get alertsTitle => 'Alerty węzła';
+
+  @override
+  String get lowBatteryThresholdLabel => 'Alert niskiej baterii (%)';
+
+  @override
+  String get lowBatteryValidationError => 'Wpisz wartość od 1 do 100.';
+
+  @override
+  String minThresholdLabel(String unit) => 'Min ($unit)';
+
+  @override
+  String maxThresholdLabel(String unit) => 'Maks ($unit)';
+
+  @override
+  String get invalidNumberError => 'Wpisz poprawną liczbę.';
+
+  @override
+  String get minGreaterThanMaxError =>
+      'Minimum nie może być większe niż maksimum.';
+
+  @override
+  String get clearAll => 'Wyczyść wszystko';
+
+  @override
+  String get alertsSaved => 'Zapisano alerty.';
+
+  @override
+  String alertLowBatteryTitle(String node) => 'Niska bateria: $node';
+
+  @override
+  String alertLowBatteryBody(String value, String threshold) =>
+      'Poziom baterii wynosi $value% (poniżej $threshold%).';
+
+  @override
+  String alertSensorLowTitle(String node, String sensor) =>
+      'Niski odczyt: $node ($sensor)';
+
+  @override
+  String alertSensorLowBody(String value, String threshold) =>
+      'Wartość $value spadła poniżej $threshold.';
+
+  @override
+  String alertSensorHighTitle(String node, String sensor) =>
+      'Wysoki odczyt: $node ($sensor)';
+
+  @override
+  String alertSensorHighBody(String value, String threshold) =>
+      'Wartość $value przekroczyła $threshold.';
+
+  @override
   String get apiGatewayReachable => 'Bramka dostępna.';
 
   @override

@@ -4,6 +4,7 @@ import 'l10n/app_localizations.dart';
 import 'screens/app_shell.dart';
 import 'services/background_sync_service.dart';
 import 'services/history_service.dart';
+import 'services/notification_service.dart';
 import 'services/storage_service.dart';
 
 Future<void> main() async {
@@ -14,6 +15,12 @@ Future<void> main() async {
     historyService = await HistoryService.open();
   } on Exception {
     historyService = null;
+  }
+
+  try {
+    await NotificationService.initialize(requestPermissions: false);
+  } on Exception {
+    // Notifications are best-effort and must not block app startup.
   }
 
   if (storageService.isBackgroundSyncEnabled()) {

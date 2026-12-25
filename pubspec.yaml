@@ -10,6 +10,7 @@ dependencies:
   fl_chart: ^0.68.0
   flutter:
     sdk: flutter
+  flutter_local_notifications: ^23.2.0
   flutter_localizations:
     sdk: flutter
   http: ^1.1.0

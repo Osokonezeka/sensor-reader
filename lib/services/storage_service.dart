@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/alert_rule.dart';
 import '../models/gateway_config.dart';
 
 class BackgroundSyncStatus {
@@ -55,6 +56,8 @@ class StorageService {
   static const String themeModeKey = 'theme_mode';
   static const String refreshIntervalSecondsKey = 'refresh_interval_seconds';
   static const String localeCodeKey = 'locale_code';
+  static const String alertRulesKey = 'alert_rules';
+  static const String alertCooldownsKey = 'alert_cooldowns';
   static const List<int> supportedRefreshIntervalsSeconds = <int>[5, 10, 30];
   static const List<String> supportedLocaleCodes = <String>['en', 'pl'];
   static const int defaultRefreshIntervalSeconds = 5;
@@ -249,5 +252,81 @@ class StorageService {
       );
     }
     await _prefs.setString(localeCodeKey, code);
+  }
+
+  Map<String, NodeAlertRule> loadAlertRules() {
+    final raw = _prefs.getString(alertRulesKey);
+    if (raw == null || raw.trim().isEmpty) {
+      return <String, NodeAlertRule>{};
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        return <String, NodeAlertRule>{};
+      }
+      final rules = <String, NodeAlertRule>{};
+      decoded.forEach((nodeId, value) {
+        if (value is Map<String, dynamic>) {
+          final rule = NodeAlertRule.fromJson(value);
+          if (!rule.isEmpty) {
+            rules[nodeId] = rule;
+          }
+        }
+      });
+      return rules;
+    } on FormatException {
+      return <String, NodeAlertRule>{};
+    }
+  }
+
+  NodeAlertRule? loadAlertRule(String nodeId) => loadAlertRules()[nodeId];
+
+  Future<void> saveAlertRule(NodeAlertRule rule) async {
+    final rules = loadAlertRules();
+    if (rule.isEmpty) {
+      rules.remove(rule.nodeId);
+    } else {
+      rules[rule.nodeId] = rule;
+    }
+    final encoded = <String, dynamic>{};
+    rules.forEach((key, value) {
+      encoded[key] = value.toJson();
+    });
+    await _prefs.setString(alertRulesKey, jsonEncode(encoded));
+  }
+
+  Future<void> removeAlertRule(String nodeId) async {
+    final rules = loadAlertRules()..remove(nodeId);
+    final encoded = <String, dynamic>{};
+    rules.forEach((key, value) {
+      encoded[key] = value.toJson();
+    });
+    await _prefs.setString(alertRulesKey, jsonEncode(encoded));
+  }
+
+  Map<String, int> loadAlertCooldowns() {
+    final raw = _prefs.getString(alertCooldownsKey);
+    if (raw == null || raw.trim().isEmpty) {
+      return <String, int>{};
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        return <String, int>{};
+      }
+      final cooldowns = <String, int>{};
+      decoded.forEach((key, value) {
+        if (value is int) {
+          cooldowns[key] = value;
+        }
+      });
+      return cooldowns;
+    } on FormatException {
+      return <String, int>{};
+    }
+  }
+
+  Future<void> saveAlertCooldowns(Map<String, int> cooldowns) async {
+    await _prefs.setString(alertCooldownsKey, jsonEncode(cooldowns));
   }
 }

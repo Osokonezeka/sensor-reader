@@ -323,6 +323,59 @@ class AppLocalizationsEn extends AppLocalizations {
       'background sync is delayed by the OS.';
 
   @override
+  String get alertsTooltip => 'Alerts';
+
+  @override
+  String get alertsTitle => 'Node Alerts';
+
+  @override
+  String get lowBatteryThresholdLabel => 'Low battery alert (%)';
+
+  @override
+  String get lowBatteryValidationError => 'Enter a value between 1 and 100.';
+
+  @override
+  String minThresholdLabel(String unit) => 'Min ($unit)';
+
+  @override
+  String maxThresholdLabel(String unit) => 'Max ($unit)';
+
+  @override
+  String get invalidNumberError => 'Enter a valid number.';
+
+  @override
+  String get minGreaterThanMaxError => 'Min must be less than or equal to Max.';
+
+  @override
+  String get clearAll => 'Clear all';
+
+  @override
+  String get alertsSaved => 'Alerts saved.';
+
+  @override
+  String alertLowBatteryTitle(String node) => 'Low battery: $node';
+
+  @override
+  String alertLowBatteryBody(String value, String threshold) =>
+      'Battery is at $value% (below $threshold%).';
+
+  @override
+  String alertSensorLowTitle(String node, String sensor) =>
+      'Low reading: $node ($sensor)';
+
+  @override
+  String alertSensorLowBody(String value, String threshold) =>
+      'Value $value dropped below $threshold.';
+
+  @override
+  String alertSensorHighTitle(String node, String sensor) =>
+      'High reading: $node ($sensor)';
+
+  @override
+  String alertSensorHighBody(String value, String threshold) =>
+      'Value $value exceeded $threshold.';
+
+  @override
   String get apiGatewayReachable => 'Gateway reachable.';
 
   @override

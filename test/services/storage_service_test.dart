@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:sensor_reader/models/alert_rule.dart';
 import 'package:sensor_reader/models/gateway_config.dart';
 import 'package:sensor_reader/services/storage_service.dart';
 
@@ -258,6 +259,71 @@ void main() {
       storage = await StorageService.create();
 
       expect(storage.loadBackgroundSyncStatus(), isNull);
+    });
+  });
+
+  group('StorageService alert rules and cooldowns', () {
+    test('saves, loads, updates, and removes alert rules', () async {
+      expect(storage.loadAlertRules(), isEmpty);
+      expect(storage.loadAlertRule('N1'), isNull);
+
+      final key = NodeAlertRule.sensorKey('s1', 101);
+      final rule = NodeAlertRule(
+        nodeId: 'N1',
+        lowBatteryPercent: 20,
+        sensors: <String, SensorThreshold>{
+          key: const SensorThreshold(min: 40, max: 80),
+        },
+      );
+      await storage.saveAlertRule(rule);
+
+      var reopened = await StorageService.create();
+      final loaded = reopened.loadAlertRule('N1')!;
+      expect(loaded.lowBatteryPercent, 20);
+      expect(loaded.sensors[key]!.min, 40);
+      expect(loaded.sensors[key]!.max, 80);
+
+      // Saving an empty rule removes the entry.
+      await reopened.saveAlertRule(const NodeAlertRule(nodeId: 'N1'));
+      reopened = await StorageService.create();
+      expect(reopened.loadAlertRule('N1'), isNull);
+      expect(reopened.loadAlertRules(), isEmpty);
+
+      await reopened.saveAlertRule(rule);
+      await reopened.removeAlertRule('N1');
+      reopened = await StorageService.create();
+      expect(reopened.loadAlertRule('N1'), isNull);
+    });
+
+    test('returns empty map for corrupted alert rules JSON', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        StorageService.alertRulesKey: '{broken',
+      });
+      storage = await StorageService.create();
+
+      expect(storage.loadAlertRules(), isEmpty);
+    });
+
+    test('saves and loads alert cooldown timestamps', () async {
+      expect(storage.loadAlertCooldowns(), isEmpty);
+
+      final cooldowns = <String, int>{
+        'N1::battery': 1735084800000,
+        'N1::s1::101::max': 1735085700000,
+      };
+      await storage.saveAlertCooldowns(cooldowns);
+
+      final reopened = await StorageService.create();
+      expect(reopened.loadAlertCooldowns(), cooldowns);
+    });
+
+    test('returns empty map for corrupted alert cooldowns JSON', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        StorageService.alertCooldownsKey: 'not-a-map',
+      });
+      storage = await StorageService.create();
+
+      expect(storage.loadAlertCooldowns(), isEmpty);
     });
   });
 }

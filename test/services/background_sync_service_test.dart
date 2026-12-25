@@ -144,6 +144,7 @@ void main() {
       expect(first.savedCount, 1);
       expect(first.failedCount, 1);
       expect(first.allFailed, isFalse);
+      expect(first.syncedNodes.map((n) => n.nodeId), <String>['N1']);
       expect(second.savedCount, 0);
       expect(store.readings, hasLength(1));
       expect(store.readings.first.gatewayId, 'gw-1');
