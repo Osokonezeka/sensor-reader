@@ -76,6 +76,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String staleAge(String age) => 'Stale • $age';
 
   @override
+  String get pinNodeTooltip => 'Pin card position';
+
+  @override
+  String get unpinNodeTooltip => 'Unpin card position';
+
+  @override
   String get gatewaysTitle => 'Gateways';
 
   @override

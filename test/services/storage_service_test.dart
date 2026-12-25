@@ -394,4 +394,29 @@ void main() {
       expect(storage.loadCachedGatewayNodes(), isEmpty);
     });
   });
+
+  group('StorageService node order and lock state', () {
+    test('persists and loads custom node order and locked node IDs', () async {
+      expect(storage.loadNodeOrder(), isEmpty);
+      expect(storage.loadLockedNodeIds(), isEmpty);
+
+      await storage.saveNodeOrder(<String>['N2', 'N1', 'N3']);
+      await storage.saveLockedNodeIds(<String>{'N1', 'N3'});
+
+      final reopened = await StorageService.create();
+      expect(reopened.loadNodeOrder(), <String>['N2', 'N1', 'N3']);
+      expect(reopened.loadLockedNodeIds(), <String>{'N1', 'N3'});
+    });
+
+    test('returns empty collections for corrupted order/lock JSON', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        StorageService.nodeOrderKey: '{bad',
+        StorageService.lockedNodeIdsKey: 'not-a-list',
+      });
+      storage = await StorageService.create();
+
+      expect(storage.loadNodeOrder(), isEmpty);
+      expect(storage.loadLockedNodeIds(), isEmpty);
+    });
+  });
 }

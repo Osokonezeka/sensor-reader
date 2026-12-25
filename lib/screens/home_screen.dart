@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../models/gateway_config.dart';
 import '../models/historical_reading.dart';
 import '../models/node.dart';
+import '../models/node_order.dart';
 import '../models/trend.dart';
 import '../services/api_client.dart';
 import '../services/history_service.dart';
@@ -53,6 +54,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   List<GatewayConfig> _gateways = <GatewayConfig>[];
   Map<String, String> _aliases = <String, String>{};
+  List<String> _nodeOrder = <String>[];
+  Set<String> _lockedNodeIds = <String>{};
   final Map<String, GatewayNodesResult> _successfulResults =
       <String, GatewayNodesResult>{};
   final Map<String, GatewayNodesResult> _failedResults =
@@ -82,6 +85,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final cached = widget.storageService.loadCachedGatewayNodes();
     _gateways = gateways;
     _aliases = aliases;
+    _nodeOrder = widget.storageService.loadNodeOrder();
+    _lockedNodeIds = widget.storageService.loadLockedNodeIds();
 
     DateTime? latestCachedAt;
     for (final gateway in gateways) {
@@ -394,78 +399,102 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _syncPolling();
   }
 
-  List<Widget> _buildContentItems(AppLocalizations l10n) {
-    if (_gateways.isEmpty) {
-      return <Widget>[
-        _EmptyState(
-          icon: Icons.router_outlined,
-          message: l10n.noGatewaysConfigured,
-          actionLabel: l10n.manageGateways,
-          onAction: _openGatewaysScreen,
-        ),
-      ];
-    }
-
+  List<(GatewayConfig, Node)> _sortedNodeEntries() {
     final nodeEntries = <(GatewayConfig, Node)>[];
     for (final result in _successfulResults.values) {
       for (final node in result.nodes.values) {
         nodeEntries.add((result.gateway, node));
       }
     }
+    return sortBySavedOrder(
+      nodeEntries,
+      _nodeOrder,
+      (entry) => entry.$2.nodeId,
+    );
+  }
 
-    final items = <Widget>[
-      if (_lastUpdated != null)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-          child: Text(
-            l10n.lastUpdated(_formatClockTime(_lastUpdated!)),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+  Future<void> _toggleNodeLock(String nodeId) async {
+    final nextLocked = Set<String>.from(_lockedNodeIds);
+    if (!nextLocked.add(nodeId)) {
+      nextLocked.remove(nodeId);
+    }
+    setState(() {
+      _lockedNodeIds = nextLocked;
+    });
+    await widget.storageService.saveLockedNodeIds(nextLocked);
+  }
+
+  Future<void> _handleReorder(
+    List<(GatewayConfig, Node)> sortedEntries,
+    int oldIndex,
+    int newIndex,
+  ) async {
+    final currentOrder = sortedEntries.map((entry) => entry.$2.nodeId).toList();
+    final updatedVisibleOrder = reorderWithLocks(
+      currentOrder: currentOrder,
+      oldIndex: oldIndex,
+      newIndex: newIndex,
+      lockedIds: _lockedNodeIds,
+      adjustNewIndex: false,
+    );
+    final visibleSet = updatedVisibleOrder.toSet();
+    final preservedHidden =
+        _nodeOrder.where((id) => !visibleSet.contains(id)).toList();
+    final nextOrder = <String>[...updatedVisibleOrder, ...preservedHidden];
+
+    setState(() {
+      _nodeOrder = nextOrder;
+    });
+    await widget.storageService.saveNodeOrder(nextOrder);
+  }
+
+  Widget _buildHeader(
+    AppLocalizations l10n,
+    List<(GatewayConfig, Node)> sortedEntries,
+  ) {
+    if (_gateways.isEmpty) {
+      return _EmptyState(
+        icon: Icons.router_outlined,
+        message: l10n.noGatewaysConfigured,
+        actionLabel: l10n.manageGateways,
+        onAction: _openGatewaysScreen,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (_lastUpdated != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: Text(
+              l10n.lastUpdated(_formatClockTime(_lastUpdated!)),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
           ),
-        ),
-      for (final failed in _failedResults.values)
-        _GatewayErrorBanner(result: failed, onRetry: _refresh),
-    ];
-
-    if (nodeEntries.isEmpty && !_isLoading) {
-      items.add(
-        _EmptyState(
-          icon: Icons.sensors_off,
-          message: _failedResults.isNotEmpty
-              ? l10n.noNodesLoaded
-              : l10n.noNodesReturned,
-          actionLabel: l10n.retry,
-          onAction: _refresh,
-        ),
-      );
-      return items;
-    }
-
-    for (final entry in nodeEntries) {
-      final gatewayId = entry.$1.id;
-      final trend = _trendsByNode[_trendKey(gatewayId, entry.$2.nodeId)];
-      items.add(
-        NodeCard(
-          node: entry.$2,
-          gatewayName: entry.$1.name,
-          alias: _aliases[entry.$2.nodeId],
-          isStale: _failedResults.containsKey(gatewayId) ||
-              _cachedOnlyGateways.contains(gatewayId),
-          lastSuccessAt: _lastSuccessByGateway[gatewayId],
-          primaryTrend: trend?.direction,
-          sparklineReadings: trend?.readings ?? const <HistoricalReading>[],
-          onTap: () => _openNodeDetail(entry.$1, entry.$2),
-        ),
-      );
-    }
-    return items;
+        for (final failed in _failedResults.values)
+          _GatewayErrorBanner(result: failed, onRetry: _refresh),
+        if (sortedEntries.isEmpty && !_isLoading)
+          _EmptyState(
+            icon: Icons.sensors_off,
+            message: _failedResults.isNotEmpty
+                ? l10n.noNodesLoaded
+                : l10n.noNodesReturned,
+            actionLabel: l10n.retry,
+            onAction: _refresh,
+          ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final items = _buildContentItems(l10n);
+    final sortedEntries = _gateways.isEmpty
+        ? const <(GatewayConfig, Node)>[]
+        : _sortedNodeEntries();
     final hasAnyData =
         _successfulResults.isNotEmpty || _failedResults.isNotEmpty;
 
@@ -479,10 +508,45 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           onRefresh: _refresh,
           child: _isLoading && !hasAnyData
               ? const Center(child: CircularProgressIndicator())
-              : ListView(
+              : ReorderableListView.builder(
+                  buildDefaultDragHandles: false,
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  children: items,
+                  header: _buildHeader(l10n, sortedEntries),
+                  itemCount: sortedEntries.length,
+                  onReorderItem: (oldIndex, newIndex) =>
+                      _handleReorder(sortedEntries, oldIndex, newIndex),
+                  itemBuilder: (context, index) {
+                    final entry = sortedEntries[index];
+                    final gatewayId = entry.$1.id;
+                    final nodeId = entry.$2.nodeId;
+                    final isLocked = _lockedNodeIds.contains(nodeId);
+                    final trend = _trendsByNode[_trendKey(gatewayId, nodeId)];
+                    final itemKey = ValueKey<String>('$gatewayId::$nodeId');
+                    final card = NodeCard(
+                      key: isLocked ? itemKey : null,
+                      node: entry.$2,
+                      gatewayName: entry.$1.name,
+                      alias: _aliases[nodeId],
+                      isStale: _failedResults.containsKey(gatewayId) ||
+                          _cachedOnlyGateways.contains(gatewayId),
+                      lastSuccessAt: _lastSuccessByGateway[gatewayId],
+                      isLocked: isLocked,
+                      onToggleLock: () => _toggleNodeLock(nodeId),
+                      primaryTrend: trend?.direction,
+                      sparklineReadings:
+                          trend?.readings ?? const <HistoricalReading>[],
+                      onTap: () => _openNodeDetail(entry.$1, entry.$2),
+                    );
+                    if (isLocked) {
+                      return card;
+                    }
+                    return ReorderableDelayedDragStartListener(
+                      key: itemKey,
+                      index: index,
+                      child: card,
+                    );
+                  },
                 ),
         ),
       ),

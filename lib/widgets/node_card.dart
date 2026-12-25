@@ -18,6 +18,8 @@ class NodeCard extends StatelessWidget {
   final String? alias;
   final bool isStale;
   final DateTime? lastSuccessAt;
+  final bool isLocked;
+  final VoidCallback? onToggleLock;
   final TrendDirection? primaryTrend;
   final List<HistoricalReading> sparklineReadings;
   final VoidCallback? onTap;
@@ -29,6 +31,8 @@ class NodeCard extends StatelessWidget {
     this.alias,
     this.isStale = false,
     this.lastSuccessAt,
+    this.isLocked = false,
+    this.onToggleLock,
     this.primaryTrend,
     this.sparklineReadings = const <HistoricalReading>[],
     this.onTap,
@@ -103,15 +107,44 @@ class NodeCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Text(
-                      ageLabel,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: isStale
-                            ? theme.colorScheme.error
-                            : theme.colorScheme.onSurfaceVariant,
-                        fontWeight:
-                            isStale ? FontWeight.w600 : FontWeight.normal,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          ageLabel,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: isStale
+                                ? theme.colorScheme.error
+                                : theme.colorScheme.onSurfaceVariant,
+                            fontWeight:
+                                isStale ? FontWeight.w600 : FontWeight.normal,
+                          ),
+                        ),
+                        if (onToggleLock != null) ...<Widget>[
+                          const SizedBox(width: 2),
+                          SizedBox(
+                            width: 30,
+                            height: 30,
+                            child: IconButton(
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                              tooltip: isLocked
+                                  ? l10n.unpinNodeTooltip
+                                  : l10n.pinNodeTooltip,
+                              icon: Icon(
+                                isLocked
+                                    ? Icons.push_pin
+                                    : Icons.push_pin_outlined,
+                                size: 17,
+                                color: isLocked
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.onSurfaceVariant,
+                              ),
+                              onPressed: onToggleLock,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
