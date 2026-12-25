@@ -9,6 +9,7 @@ import '../models/node.dart';
 import '../models/node_health.dart';
 import '../models/sensor_reading.dart';
 import '../services/api_client.dart';
+import '../services/csv_exporter.dart';
 import '../services/history_service.dart';
 import '../services/notification_service.dart';
 import '../services/storage_service.dart';
@@ -45,6 +46,7 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
   Map<String, List<HistoricalReading>> _historyBySensor =
       <String, List<HistoricalReading>>{};
   bool _isLoadingHistory = false;
+  bool _isExportingCsv = false;
   int _historyRequestId = 0;
 
   @override
@@ -319,17 +321,73 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
     );
   }
 
+  Future<void> _exportCsv() async {
+    final l10n = AppLocalizations.of(context);
+    final allReadings = <HistoricalReading>[
+      for (final list in _historyBySensor.values) ...list,
+    ];
+    if (allReadings.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(l10n.noHistoryToExport)),
+        );
+      return;
+    }
+
+    setState(() {
+      _isExportingCsv = true;
+    });
+    try {
+      await exportReadingsCsvFile(
+        nodeId: _node.nodeId,
+        days: _selectedDays,
+        readings: allReadings,
+      );
+    } on Exception catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(l10n.exportCsvError(error.toString()))),
+        );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isExportingCsv = false;
+        });
+      }
+    }
+  }
+
   Widget _buildHistorySection(AppLocalizations l10n) {
     final textTheme = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Text(
-            l10n.historySection,
-            style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                l10n.historySection,
+                style: textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+            IconButton(
+              tooltip: l10n.exportCsvTooltip,
+              icon: _isExportingCsv
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.download_outlined),
+              onPressed: _isExportingCsv ? null : _exportCsv,
+            ),
+          ],
         ),
         const SizedBox(height: 6),
         SegmentedButton<int>(

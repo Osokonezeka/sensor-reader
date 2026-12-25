@@ -161,6 +161,14 @@
   "noSensorsReported": "No sensors reported by this node.",
   "historySection": "History",
   "historyUnavailable": "History storage is not available.",
+  "exportCsvTooltip": "Export CSV",
+  "noHistoryToExport": "No historical data to export for this range.",
+  "exportCsvError": "Could not export CSV: {error}",
+  "@exportCsvError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
   "couldNotRefreshNode": "Could not refresh node.",
   "dayRangeLabel": "{days}D",
   "@dayRangeLabel": {
