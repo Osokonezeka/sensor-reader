@@ -218,6 +218,8 @@
   "refreshAndSyncSection": "Refresh & Sync",
   "autoRefreshTitle": "Auto-refresh while open",
   "autoRefreshSubtitle": "Periodically polls gateways while the app is open.",
+  "keepScreenAwakeTitle": "Keep screen awake",
+  "keepScreenAwakeSubtitle": "Prevents the screen from turning off while the app is open.",
   "refreshIntervalDescription": "Live refresh interval while the app is open.",
   "secondsLabel": "{seconds}s",
   "@secondsLabel": {

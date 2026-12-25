@@ -110,6 +110,8 @@
   "refreshAndSyncSection": "Odświeżanie i synchronizacja",
   "autoRefreshTitle": "Automatyczne odświeżanie",
   "autoRefreshSubtitle": "Okresowo pobiera dane z bramek, gdy aplikacja jest otwarta.",
+  "keepScreenAwakeTitle": "Nie wygaszaj ekranu",
+  "keepScreenAwakeSubtitle": "Zapobiega wygaszaniu ekranu, gdy aplikacja jest otwarta.",
   "refreshIntervalDescription": "Częstotliwość odświeżania, gdy aplikacja jest otwarta.",
   "secondsLabel": "{seconds} s",
   "backgroundSyncTitle": "Synchronizacja w tle (~15 min)",

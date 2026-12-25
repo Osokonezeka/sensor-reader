@@ -14,10 +14,12 @@ class AppShell extends StatefulWidget {
   final ApiClient? apiClient;
   final ThemeMode themeMode;
   final bool autoRefreshEnabled;
+  final bool keepScreenAwake;
   final int refreshIntervalSeconds;
   final Locale? locale;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<bool> onAutoRefreshChanged;
+  final ValueChanged<bool>? onKeepScreenAwakeChanged;
   final ValueChanged<int> onRefreshIntervalChanged;
   final ValueChanged<Locale?> onLocaleChanged;
   final VoidCallback? onBackupRestored;
@@ -29,10 +31,12 @@ class AppShell extends StatefulWidget {
     this.apiClient,
     required this.themeMode,
     this.autoRefreshEnabled = true,
+    this.keepScreenAwake = false,
     required this.refreshIntervalSeconds,
     this.locale,
     required this.onThemeModeChanged,
     required this.onAutoRefreshChanged,
+    this.onKeepScreenAwakeChanged,
     required this.onRefreshIntervalChanged,
     required this.onLocaleChanged,
     this.onBackupRestored,
@@ -109,10 +113,12 @@ class _AppShellState extends State<AppShell> {
             historyService: widget.historyService,
             themeMode: widget.themeMode,
             autoRefreshEnabled: widget.autoRefreshEnabled,
+            keepScreenAwake: widget.keepScreenAwake,
             refreshIntervalSeconds: widget.refreshIntervalSeconds,
             locale: widget.locale,
             onThemeModeChanged: widget.onThemeModeChanged,
             onAutoRefreshChanged: widget.onAutoRefreshChanged,
+            onKeepScreenAwakeChanged: widget.onKeepScreenAwakeChanged,
             onRefreshIntervalChanged: widget.onRefreshIntervalChanged,
             onLocaleChanged: widget.onLocaleChanged,
             onBackupRestored: _handleBackupRestored,

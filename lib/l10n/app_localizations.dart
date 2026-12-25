@@ -150,6 +150,8 @@ abstract class AppLocalizations {
   String get refreshAndSyncSection;
   String get autoRefreshTitle;
   String get autoRefreshSubtitle;
+  String get keepScreenAwakeTitle;
+  String get keepScreenAwakeSubtitle;
   String get refreshIntervalDescription;
   String secondsLabel(int seconds);
   String get backgroundSyncTitle;

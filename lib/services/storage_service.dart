@@ -107,6 +107,7 @@ class StorageService {
   static const String backgroundSyncStatusKey = 'background_sync_status';
   static const String themeModeKey = 'theme_mode';
   static const String autoRefreshEnabledKey = 'auto_refresh_enabled';
+  static const String keepScreenAwakeKey = 'keep_screen_awake';
   static const String refreshIntervalSecondsKey = 'refresh_interval_seconds';
   static const String localeCodeKey = 'locale_code';
   static const String retentionDaysKey = 'history_retention_days';
@@ -314,6 +315,14 @@ class StorageService {
 
   Future<void> setAutoRefreshEnabled(bool enabled) async {
     await _prefs.setBool(autoRefreshEnabledKey, enabled);
+  }
+
+  bool isKeepScreenAwakeEnabled() {
+    return _prefs.getBool(keepScreenAwakeKey) ?? false;
+  }
+
+  Future<void> setKeepScreenAwakeEnabled(bool enabled) async {
+    await _prefs.setBool(keepScreenAwakeKey, enabled);
   }
 
   int loadRefreshIntervalSeconds() {
