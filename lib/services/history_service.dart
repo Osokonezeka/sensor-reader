@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -24,6 +26,18 @@ abstract class HistoryStore {
     required int type,
     required int sinceMs,
   });
+
+  Future<int> countReadings();
+
+  Future<int> getDatabaseSizeBytes();
+
+  Future<List<String>> listNodeIds();
+
+  Future<int> deleteReadingsOlderThan(int cutoffMs);
+
+  Future<int> deleteReadingsForNode(String nodeId);
+
+  Future<int> clearAllReadings();
 
   Future<void> close();
 }
@@ -160,6 +174,68 @@ CREATE TABLE $syncStateTable (
   }
 
   @override
+  Future<int> countReadings() async {
+    final db = await _ensureOpen();
+    final result = await db.rawQuery('SELECT COUNT(*) FROM $readingsTable');
+    return Sqflite.firstIntValue(result) ?? 0;
+  }
+
+  @override
+  Future<int> getDatabaseSizeBytes() async {
+    final databasesPath = await getDatabasesPath();
+    final dbPath = p.join(databasesPath, databaseName);
+    var total = 0;
+    for (final path in <String>[dbPath, '$dbPath-wal', '$dbPath-shm']) {
+      final file = File(path);
+      if (await file.exists()) {
+        total += await file.length();
+      }
+    }
+    return total;
+  }
+
+  @override
+  Future<List<String>> listNodeIds() async {
+    final db = await _ensureOpen();
+    final rows = await db.rawQuery(
+      'SELECT DISTINCT node_id FROM $readingsTable ORDER BY node_id ASC',
+    );
+    return rows.map((row) => row['node_id']).whereType<String>().toList();
+  }
+
+  @override
+  Future<int> deleteReadingsOlderThan(int cutoffMs) async {
+    final db = await _ensureOpen();
+    return db.delete(
+      readingsTable,
+      where: 'timestamp_ms < ?',
+      whereArgs: <Object>[cutoffMs],
+    );
+  }
+
+  @override
+  Future<int> deleteReadingsForNode(String nodeId) async {
+    final db = await _ensureOpen();
+    await db.delete(
+      syncStateTable,
+      where: 'node_id = ?',
+      whereArgs: <Object>[nodeId],
+    );
+    return db.delete(
+      readingsTable,
+      where: 'node_id = ?',
+      whereArgs: <Object>[nodeId],
+    );
+  }
+
+  @override
+  Future<int> clearAllReadings() async {
+    final db = await _ensureOpen();
+    await db.delete(syncStateTable);
+    return db.delete(readingsTable);
+  }
+
+  @override
   Future<void> close() => _db.close();
 }
 
@@ -271,6 +347,26 @@ class HistoryService {
       sinceMs: sinceMs,
     );
   }
+
+  Future<int> countReadings() => _store.countReadings();
+
+  Future<int> getDatabaseSizeBytes() => _store.getDatabaseSizeBytes();
+
+  Future<List<String>> listNodeIds() => _store.listNodeIds();
+
+  Future<int> pruneOlderThanDays(int days, {DateTime? now}) async {
+    if (days <= 0) {
+      return 0;
+    }
+    final referenceMs = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+    final cutoffMs = referenceMs - Duration(days: days).inMilliseconds;
+    return _store.deleteReadingsOlderThan(cutoffMs);
+  }
+
+  Future<int> clearNodeHistory(String nodeId) =>
+      _store.deleteReadingsForNode(nodeId);
+
+  Future<int> clearAllHistory() => _store.clearAllReadings();
 
   Future<void> close() => _store.close();
 }

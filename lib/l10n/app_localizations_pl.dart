@@ -395,6 +395,45 @@ class AppLocalizationsPl extends AppLocalizations {
       'Nie udało się otworzyć ustawień baterii.';
 
   @override
+  String get dataAndStorageSection => 'Dane i pamięć';
+
+  @override
+  String historyDatabaseStats(String size, int count) =>
+      'Baza danych: $size • $count odczytów';
+
+  @override
+  String get retentionPolicyLabel => 'Przechowywanie historii';
+
+  @override
+  String get retentionUnlimited => 'Bez limitu';
+
+  @override
+  String retentionDaysOption(int days) => '$days dni';
+
+  @override
+  String get clearHistory => 'Wyczyść historię';
+
+  @override
+  String get clearHistoryTitle => 'Wyczyść historię';
+
+  @override
+  String get clearAllNodes => 'Wszystkie węzły';
+
+  @override
+  String get clearAllHistoryConfirm =>
+      'Usunąć wszystkie zapisane odczyty dla wszystkich węzłów? Tej operacji nie można cofnąć.';
+
+  @override
+  String clearNodeHistoryConfirm(String node) =>
+      'Usunąć wszystkie zapisane odczyty dla $node? Tej operacji nie można cofnąć.';
+
+  @override
+  String historyCleared(int count) => 'Usunięto odczytów: $count.';
+
+  @override
+  String get historyStorageUnavailable => 'Baza historii jest niedostępna.';
+
+  @override
   String get alertsTooltip => 'Alerty';
 
   @override

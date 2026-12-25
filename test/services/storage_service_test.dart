@@ -419,4 +419,26 @@ void main() {
       expect(storage.loadLockedNodeIds(), isEmpty);
     });
   });
+
+  group('StorageService retention policy', () {
+    test('defaults to Unlimited (0) and persists valid values', () async {
+      expect(storage.loadRetentionDays(), 0);
+
+      for (final days in <int>[30, 90, 365, 0]) {
+        await storage.saveRetentionDays(days);
+        final reopened = await StorageService.create();
+        expect(reopened.loadRetentionDays(), days);
+      }
+    });
+
+    test('falls back to 0 for invalid stored value and rejects invalid save',
+        () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        StorageService.retentionDaysKey: 12,
+      });
+      storage = await StorageService.create();
+      expect(storage.loadRetentionDays(), 0);
+      expect(() => storage.saveRetentionDays(7), throwsArgumentError);
+    });
+  });
 }

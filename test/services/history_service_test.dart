@@ -70,6 +70,41 @@ class _InMemoryHistoryStore implements HistoryStore {
   }
 
   @override
+  Future<int> countReadings() async => _readings.length;
+
+  @override
+  Future<int> getDatabaseSizeBytes() async => _readings.length * 64;
+
+  @override
+  Future<List<String>> listNodeIds() async {
+    final ids = _readings.map((r) => r.nodeId).toSet().toList()..sort();
+    return ids;
+  }
+
+  @override
+  Future<int> deleteReadingsOlderThan(int cutoffMs) async {
+    final before = _readings.length;
+    _readings.removeWhere((r) => r.timestampMs < cutoffMs);
+    return before - _readings.length;
+  }
+
+  @override
+  Future<int> deleteReadingsForNode(String nodeId) async {
+    final before = _readings.length;
+    _readings.removeWhere((r) => r.nodeId == nodeId);
+    _syncStates.removeWhere((key, _) => key.endsWith('::$nodeId'));
+    return before - _readings.length;
+  }
+
+  @override
+  Future<int> clearAllReadings() async {
+    final before = _readings.length;
+    _readings.clear();
+    _syncStates.clear();
+    return before;
+  }
+
+  @override
   Future<void> close() async {}
 }
 
@@ -265,6 +300,55 @@ void main() {
       expect(restored.value, 21.5);
       expect(restored.unit, '°C');
       expect(restored.timestampMs, 123456);
+    });
+  });
+
+  group('HistoryService retention and clearing', () {
+    test('prunes readings older than retention days and skips when unlimited',
+        () async {
+      final now = DateTime.utc(2026, 12, 31, 12, 0);
+      await history.saveNodeReadings(
+        'gw-1',
+        _buildNode(nodeId: 'N1', updatedAt: 1, seq: 1),
+        recordedAt: now.subtract(const Duration(days: 40)),
+      );
+      await history.saveNodeReadings(
+        'gw-1',
+        _buildNode(nodeId: 'N1', updatedAt: 2, seq: 2),
+        recordedAt: now.subtract(const Duration(days: 10)),
+      );
+
+      expect(await history.countReadings(), 6);
+      // 0 = Unlimited -> deletes nothing.
+      expect(await history.pruneOlderThanDays(0, now: now), 0);
+      expect(await history.countReadings(), 6);
+
+      // 30-day retention removes the 40-day-old batch (3 readings).
+      expect(await history.pruneOlderThanDays(30, now: now), 3);
+      expect(await history.countReadings(), 3);
+    });
+
+    test('clears history for a single node without affecting others', () async {
+      await history.saveNodeReadings('gw-1', _buildNode(nodeId: 'N1'));
+      await history.saveNodeReadings('gw-1', _buildNode(nodeId: 'N2'));
+
+      expect(await history.listNodeIds(), <String>['N1', 'N2']);
+      expect(await history.clearNodeHistory('N1'), 3);
+      expect(await history.listNodeIds(), <String>['N2']);
+      expect(await history.countReadings(), 3);
+
+      // Sync state for N1 is cleared too so the same packet can be re-saved.
+      expect(
+          await history.saveNodeReadings('gw-1', _buildNode(nodeId: 'N1')), 3);
+    });
+
+    test('clears all history across all nodes', () async {
+      await history.saveNodeReadings('gw-1', _buildNode(nodeId: 'N1'));
+      await history.saveNodeReadings('gw-1', _buildNode(nodeId: 'N2'));
+
+      expect(await history.clearAllHistory(), 6);
+      expect(await history.countReadings(), 0);
+      expect(await history.listNodeIds(), isEmpty);
     });
   });
 }

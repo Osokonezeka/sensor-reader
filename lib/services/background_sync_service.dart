@@ -102,6 +102,15 @@ Future<bool> runBackgroundSync({DateTime? now}) async {
     }
 
     final historyService = await HistoryService.open();
+    final retentionDays = storageService.loadRetentionDays();
+    if (retentionDays > 0) {
+      try {
+        await historyService.pruneOlderThanDays(retentionDays, now: now);
+      } on Exception {
+        // Retention pruning is best-effort and must not fail history sync.
+      }
+    }
+
     final result = await syncAllGateways(
       storageService: storageService,
       apiClient: apiClient,

@@ -109,12 +109,15 @@ class StorageService {
   static const String autoRefreshEnabledKey = 'auto_refresh_enabled';
   static const String refreshIntervalSecondsKey = 'refresh_interval_seconds';
   static const String localeCodeKey = 'locale_code';
+  static const String retentionDaysKey = 'history_retention_days';
   static const String cachedNodesKey = 'cached_gateway_nodes';
   static const String alertRulesKey = 'alert_rules';
   static const String alertCooldownsKey = 'alert_cooldowns';
   static const List<int> supportedRefreshIntervalsSeconds = <int>[5, 10, 30];
+  static const List<int> supportedRetentionDays = <int>[30, 90, 365, 0];
   static const List<String> supportedLocaleCodes = <String>['en', 'pl'];
   static const int defaultRefreshIntervalSeconds = 5;
+  static const int defaultRetentionDays = 0;
 
   final SharedPreferences _prefs;
 
@@ -354,6 +357,25 @@ class StorageService {
       );
     }
     await _prefs.setString(localeCodeKey, code);
+  }
+
+  int loadRetentionDays() {
+    final saved = _prefs.getInt(retentionDaysKey);
+    if (saved != null && supportedRetentionDays.contains(saved)) {
+      return saved;
+    }
+    return defaultRetentionDays;
+  }
+
+  Future<void> saveRetentionDays(int days) async {
+    if (!supportedRetentionDays.contains(days)) {
+      throw ArgumentError.value(
+        days,
+        'days',
+        'Must be one of: ${supportedRetentionDays.join(', ')}.',
+      );
+    }
+    await _prefs.setInt(retentionDaysKey, days);
   }
 
   Map<String, CachedGatewayNodes> loadCachedGatewayNodes() {
