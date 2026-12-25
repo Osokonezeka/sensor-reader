@@ -407,6 +407,20 @@ class AppLocalizationsPl extends AppLocalizations {
   String get lowBatteryValidationError => 'Wpisz wartość od 1 do 100.';
 
   @override
+  String get inactivityThresholdLabel => 'Alert braku aktywności (min)';
+
+  @override
+  String get inactivityValidationError =>
+      'Wpisz liczbę całkowitą większą od 0.';
+
+  @override
+  String alertInactivityTitle(String node) => 'Brak danych: $node';
+
+  @override
+  String alertInactivityBody(String actual, String threshold) =>
+      'Brak nowego odczytu od $actual min (limit: $threshold min).';
+
+  @override
   String minThresholdLabel(String unit) => 'Min ($unit)';
 
   @override

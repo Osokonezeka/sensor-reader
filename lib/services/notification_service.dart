@@ -154,6 +154,14 @@ Future<int> evaluateAndNotifyNodes({
         l10n.alertLowBatteryTitle(alert.nodeDisplayName),
         l10n.alertLowBatteryBody(actual, threshold),
       );
+    case AlertKind.inactivity:
+      return (
+        l10n.alertInactivityTitle(alert.nodeDisplayName),
+        l10n.alertInactivityBody(
+          alert.actualValue.round().toString(),
+          threshold,
+        ),
+      );
     case AlertKind.sensorBelowMin:
       return (
         l10n.alertSensorLowTitle(alert.nodeDisplayName, sensor),
