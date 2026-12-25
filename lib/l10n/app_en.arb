@@ -279,6 +279,30 @@
     }
   },
   "historyStorageUnavailable": "History database is unavailable.",
+  "exportBackup": "Export backup",
+  "importBackup": "Import backup",
+  "importBackupTitle": "Restore backup",
+  "importBackupConfirm": "Replace current settings with this backup ({gateways} gateways, {rules} alert rules)?",
+  "@importBackupConfirm": {
+    "placeholders": {
+      "gateways": { "type": "int" },
+      "rules": { "type": "int" }
+    }
+  },
+  "restore": "Restore",
+  "backupRestored": "Backup restored.",
+  "backupExportError": "Could not export backup: {error}",
+  "@backupExportError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "backupImportError": "Invalid backup file: {error}",
+  "@backupImportError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
   "alertsTooltip": "Alerts",
   "alertsTitle": "Node Alerts",
   "lowBatteryThresholdLabel": "Low battery alert (%)",

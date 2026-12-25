@@ -434,6 +434,33 @@ class AppLocalizationsPl extends AppLocalizations {
   String get historyStorageUnavailable => 'Baza historii jest niedostępna.';
 
   @override
+  String get exportBackup => 'Eksportuj kopię';
+
+  @override
+  String get importBackup => 'Importuj kopię';
+
+  @override
+  String get importBackupTitle => 'Przywróć kopię';
+
+  @override
+  String importBackupConfirm(int gateways, int rules) =>
+      'Zastąpić obecne ustawienia tą kopią (bramki: $gateways, '
+      'reguły alertów: $rules)?';
+
+  @override
+  String get restore => 'Przywróć';
+
+  @override
+  String get backupRestored => 'Przywrócono kopię zapasową.';
+
+  @override
+  String backupExportError(String error) =>
+      'Nie udało się wyeksportować kopii: $error';
+
+  @override
+  String backupImportError(String error) => 'Nieprawidłowy plik kopii: $error';
+
+  @override
   String get alertsTooltip => 'Alerty';
 
   @override

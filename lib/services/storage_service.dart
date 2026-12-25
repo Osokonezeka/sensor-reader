@@ -460,6 +460,16 @@ class StorageService {
 
   NodeAlertRule? loadAlertRule(String nodeId) => loadAlertRules()[nodeId];
 
+  Future<void> saveAlertRules(Map<String, NodeAlertRule> rules) async {
+    final encoded = <String, dynamic>{};
+    rules.forEach((key, value) {
+      if (!value.isEmpty) {
+        encoded[key] = value.toJson();
+      }
+    });
+    await _prefs.setString(alertRulesKey, jsonEncode(encoded));
+  }
+
   Future<void> saveAlertRule(NodeAlertRule rule) async {
     final rules = loadAlertRules();
     if (rule.isEmpty) {
@@ -467,20 +477,12 @@ class StorageService {
     } else {
       rules[rule.nodeId] = rule;
     }
-    final encoded = <String, dynamic>{};
-    rules.forEach((key, value) {
-      encoded[key] = value.toJson();
-    });
-    await _prefs.setString(alertRulesKey, jsonEncode(encoded));
+    await saveAlertRules(rules);
   }
 
   Future<void> removeAlertRule(String nodeId) async {
     final rules = loadAlertRules()..remove(nodeId);
-    final encoded = <String, dynamic>{};
-    rules.forEach((key, value) {
-      encoded[key] = value.toJson();
-    });
-    await _prefs.setString(alertRulesKey, jsonEncode(encoded));
+    await saveAlertRules(rules);
   }
 
   Map<String, int> loadAlertCooldowns() {

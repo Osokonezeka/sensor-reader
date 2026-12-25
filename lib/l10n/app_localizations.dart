@@ -173,6 +173,14 @@ abstract class AppLocalizations {
   String clearNodeHistoryConfirm(String node);
   String historyCleared(int count);
   String get historyStorageUnavailable;
+  String get exportBackup;
+  String get importBackup;
+  String get importBackupTitle;
+  String importBackupConfirm(int gateways, int rules);
+  String get restore;
+  String get backupRestored;
+  String backupExportError(String error);
+  String backupImportError(String error);
   String get alertsTooltip;
   String get alertsTitle;
   String get lowBatteryThresholdLabel;
