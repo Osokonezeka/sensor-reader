@@ -299,6 +299,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get refreshAndSyncSection => 'Refresh & Sync';
 
   @override
+  String get autoRefreshTitle => 'Auto-refresh while open';
+
+  @override
+  String get autoRefreshSubtitle =>
+      'Periodically polls gateways while the app is open.';
+
+  @override
   String get refreshIntervalDescription =>
       'Live refresh interval while the app is open.';
 

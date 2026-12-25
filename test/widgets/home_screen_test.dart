@@ -6,7 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sensor_reader/l10n/app_localizations.dart';
 import 'package:sensor_reader/models/gateway_config.dart';
+import 'package:sensor_reader/models/node.dart';
+import 'package:sensor_reader/models/sensor_reading.dart';
 import 'package:sensor_reader/screens/home_screen.dart';
+import 'package:sensor_reader/screens/node_detail_screen.dart';
 import 'package:sensor_reader/services/api_client.dart';
 import 'package:sensor_reader/services/storage_service.dart';
 import 'package:sensor_reader/widgets/node_card.dart';
@@ -44,7 +47,7 @@ void main() {
     ]);
   });
 
-  testWidgets('toggles auto-refresh pause and resume in AppBar', (
+  testWidgets('hides pause/play in AppBar and respects autoRefreshEnabled', (
     tester,
   ) async {
     var requestCount = 0;
@@ -59,32 +62,95 @@ void main() {
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: HomeScreen(storageService: storage, apiClient: apiClient),
+        home: HomeScreen(
+          storageService: storage,
+          apiClient: apiClient,
+          autoRefreshEnabled: true,
+        ),
       ),
     );
     await tester.pumpAndSettle();
     expect(requestCount, 1);
+    expect(find.byTooltip('Pause auto-refresh'), findsNothing);
+    expect(find.byTooltip('Resume auto-refresh'), findsNothing);
     expect(find.textContaining('Last updated:'), findsOneWidget);
 
     await tester.pump(HomeScreen.defaultRefreshInterval);
     await tester.pumpAndSettle();
     expect(requestCount, 2);
 
-    // Pause auto-refresh.
-    await tester.tap(find.byTooltip('Pause auto-refresh'));
-    await tester.pump();
-    expect(find.byTooltip('Resume auto-refresh'), findsOneWidget);
-
+    // Disable auto-refresh from parent (Settings).
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: HomeScreen(
+          storageService: storage,
+          apiClient: apiClient,
+          autoRefreshEnabled: false,
+        ),
+      ),
+    );
     await tester.pump(const Duration(seconds: 20));
     await tester.pumpAndSettle();
     expect(requestCount, 2);
+  });
 
-    // Resume auto-refresh.
-    await tester.tap(find.byTooltip('Resume auto-refresh'));
-    await tester.pump();
-    await tester.pump(HomeScreen.defaultRefreshInterval);
+  testWidgets('shows cached nodes as stale when offline and opens detail', (
+    tester,
+  ) async {
+    const cachedNode = Node(
+      nodeId: 'CACHED1',
+      ageS: 2,
+      seq: 3,
+      rssiDbm: -70,
+      updatedAt: 200,
+      vbatV: 4.0,
+      snrDb: 12,
+      sensors: <String, List<SensorReading>>{
+        's1': <SensorReading>[
+          SensorReading(unit: '°C', type: 106, raw: 2200, value: 22.0),
+        ],
+      },
+    );
+    await storage.upsertCachedGatewayNodes(
+      gatewayId: 'gw-1',
+      nodes: const <String, Node>{'CACHED1': cachedNode},
+      fetchedAt: DateTime.now().subtract(const Duration(minutes: 10)),
+    );
+
+    final apiClient = ApiClient(
+      client: MockClient((_) async => http.Response('offline', 503)),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: HomeScreen(storageService: storage, apiClient: apiClient),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(requestCount, 3);
+
+    expect(find.text('CACHED1'), findsOneWidget);
+    expect(find.textContaining('Stale •'), findsOneWidget);
+    expect(
+        find.text('No nodes loaded from configured gateways.'), findsNothing);
+
+    final opacity = tester.widget<Opacity>(
+      find
+          .descendant(
+            of: find.byType(NodeCard),
+            matching: find.byType(Opacity),
+          )
+          .first,
+    );
+    expect(opacity.opacity, lessThan(1.0));
+
+    await tester.tap(find.text('CACHED1'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NodeDetailScreen), findsOneWidget);
+    expect(find.text('22 °C'), findsOneWidget);
   });
 
   testWidgets('keeps existing nodes visible when background refresh fails', (

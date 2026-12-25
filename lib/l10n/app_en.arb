@@ -190,6 +190,8 @@
   "languageEnglish": "English",
   "languagePolish": "Polski",
   "refreshAndSyncSection": "Refresh & Sync",
+  "autoRefreshTitle": "Auto-refresh while open",
+  "autoRefreshSubtitle": "Periodically polls gateways while the app is open.",
   "refreshIntervalDescription": "Live refresh interval while the app is open.",
   "secondsLabel": "{seconds}s",
   "@secondsLabel": {

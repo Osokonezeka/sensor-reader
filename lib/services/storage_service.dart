@@ -5,6 +5,56 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/alert_rule.dart';
 import '../models/gateway_config.dart';
+import '../models/node.dart';
+
+class CachedGatewayNodes {
+  final String gatewayId;
+  final int fetchedAtMs;
+  final Map<String, Node> nodes;
+
+  const CachedGatewayNodes({
+    required this.gatewayId,
+    required this.fetchedAtMs,
+    required this.nodes,
+  });
+
+  DateTime get fetchedAt =>
+      DateTime.fromMillisecondsSinceEpoch(fetchedAtMs, isUtc: true).toLocal();
+
+  Map<String, dynamic> toJson() {
+    final encodedNodes = <String, dynamic>{};
+    nodes.forEach((key, node) {
+      encodedNodes[key] = node.toJson();
+    });
+    return <String, dynamic>{
+      'gateway_id': gatewayId,
+      'fetched_at_ms': fetchedAtMs,
+      'nodes': encodedNodes,
+    };
+  }
+
+  factory CachedGatewayNodes.fromJson(Map<String, dynamic> json) {
+    final gatewayId = json['gateway_id'];
+    final fetchedAtMs = json['fetched_at_ms'];
+    final rawNodes = json['nodes'];
+    if (gatewayId is! String ||
+        fetchedAtMs is! int ||
+        rawNodes is! Map<String, dynamic>) {
+      throw const FormatException('Invalid cached gateway nodes entry.');
+    }
+    final nodes = <String, Node>{};
+    rawNodes.forEach((key, value) {
+      if (value is Map<String, dynamic>) {
+        nodes[key] = Node.fromJson(value);
+      }
+    });
+    return CachedGatewayNodes(
+      gatewayId: gatewayId,
+      fetchedAtMs: fetchedAtMs,
+      nodes: Map<String, Node>.unmodifiable(nodes),
+    );
+  }
+}
 
 class BackgroundSyncStatus {
   final int timestampMs;
@@ -54,8 +104,10 @@ class StorageService {
   static const String backgroundSyncKey = 'background_sync_enabled';
   static const String backgroundSyncStatusKey = 'background_sync_status';
   static const String themeModeKey = 'theme_mode';
+  static const String autoRefreshEnabledKey = 'auto_refresh_enabled';
   static const String refreshIntervalSecondsKey = 'refresh_interval_seconds';
   static const String localeCodeKey = 'locale_code';
+  static const String cachedNodesKey = 'cached_gateway_nodes';
   static const String alertRulesKey = 'alert_rules';
   static const String alertCooldownsKey = 'alert_cooldowns';
   static const List<int> supportedRefreshIntervalsSeconds = <int>[5, 10, 30];
@@ -211,6 +263,14 @@ class StorageService {
     await _prefs.setString(themeModeKey, mode.name);
   }
 
+  bool isAutoRefreshEnabled() {
+    return _prefs.getBool(autoRefreshEnabledKey) ?? true;
+  }
+
+  Future<void> setAutoRefreshEnabled(bool enabled) async {
+    await _prefs.setBool(autoRefreshEnabledKey, enabled);
+  }
+
   int loadRefreshIntervalSeconds() {
     final saved = _prefs.getInt(refreshIntervalSecondsKey);
     if (saved != null && supportedRefreshIntervalsSeconds.contains(saved)) {
@@ -252,6 +312,61 @@ class StorageService {
       );
     }
     await _prefs.setString(localeCodeKey, code);
+  }
+
+  Map<String, CachedGatewayNodes> loadCachedGatewayNodes() {
+    final raw = _prefs.getString(cachedNodesKey);
+    if (raw == null || raw.trim().isEmpty) {
+      return <String, CachedGatewayNodes>{};
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        return <String, CachedGatewayNodes>{};
+      }
+      final cache = <String, CachedGatewayNodes>{};
+      decoded.forEach((gatewayId, value) {
+        if (value is Map<String, dynamic>) {
+          cache[gatewayId] = CachedGatewayNodes.fromJson(value);
+        }
+      });
+      return cache;
+    } on FormatException {
+      return <String, CachedGatewayNodes>{};
+    }
+  }
+
+  Future<void> saveCachedGatewayNodes(
+    Map<String, CachedGatewayNodes> cache,
+  ) async {
+    final encoded = <String, dynamic>{};
+    cache.forEach((gatewayId, entry) {
+      encoded[gatewayId] = entry.toJson();
+    });
+    await _prefs.setString(cachedNodesKey, jsonEncode(encoded));
+  }
+
+  Future<void> upsertCachedGatewayNodes({
+    required String gatewayId,
+    required Map<String, Node> nodes,
+    required DateTime fetchedAt,
+  }) async {
+    final cache = loadCachedGatewayNodes();
+    cache[gatewayId] = CachedGatewayNodes(
+      gatewayId: gatewayId,
+      fetchedAtMs: fetchedAt.toUtc().millisecondsSinceEpoch,
+      nodes: nodes,
+    );
+    await saveCachedGatewayNodes(cache);
+  }
+
+  Future<void> pruneCachedGatewayNodes(Set<String> activeGatewayIds) async {
+    final cache = loadCachedGatewayNodes();
+    final before = cache.length;
+    cache.removeWhere((gatewayId, _) => !activeGatewayIds.contains(gatewayId));
+    if (cache.length != before) {
+      await saveCachedGatewayNodes(cache);
+    }
   }
 
   Map<String, NodeAlertRule> loadAlertRules() {

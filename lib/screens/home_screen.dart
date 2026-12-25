@@ -21,6 +21,7 @@ class HomeScreen extends StatefulWidget {
   final ApiClient? apiClient;
   final HistoryService? historyService;
   final Duration refreshInterval;
+  final bool autoRefreshEnabled;
   final bool isActiveTab;
   final VoidCallback? onManageGateways;
 
@@ -30,6 +31,7 @@ class HomeScreen extends StatefulWidget {
     this.apiClient,
     this.historyService,
     this.refreshInterval = defaultRefreshInterval,
+    this.autoRefreshEnabled = true,
     this.isActiveTab = true,
     this.onManageGateways,
   });
@@ -43,7 +45,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final bool _ownsApiClient;
 
   Timer? _pollTimer;
-  bool _autoRefreshEnabled = true;
   bool _isAppActive = true;
   bool _isRouteActive = true;
   bool _isRefreshing = false;
@@ -55,6 +56,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final Map<String, GatewayNodesResult> _failedResults =
       <String, GatewayNodesResult>{};
   final Map<String, DateTime> _lastSuccessByGateway = <String, DateTime>{};
+  final Set<String> _cachedOnlyGateways = <String>{};
   DateTime? _lastUpdated;
   bool _isLoading = false;
 
@@ -64,14 +66,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _ownsApiClient = widget.apiClient == null;
     _apiClient = widget.apiClient ?? ApiClient();
+    _loadCachedNodes();
     _refresh();
     _syncPolling();
+  }
+
+  void _loadCachedNodes() {
+    final gateways = widget.storageService.loadGateways();
+    final aliases = widget.storageService.loadNodeAliases();
+    final cached = widget.storageService.loadCachedGatewayNodes();
+    _gateways = gateways;
+    _aliases = aliases;
+
+    DateTime? latestCachedAt;
+    for (final gateway in gateways) {
+      final entry = cached[gateway.id];
+      if (entry == null || entry.nodes.isEmpty) {
+        continue;
+      }
+      _successfulResults[gateway.id] = GatewayNodesResult(
+        gateway: gateway,
+        nodes: entry.nodes,
+      );
+      final fetchedAt = entry.fetchedAt;
+      _lastSuccessByGateway[gateway.id] = fetchedAt;
+      _cachedOnlyGateways.add(gateway.id);
+      if (latestCachedAt == null || fetchedAt.isAfter(latestCachedAt)) {
+        latestCachedAt = fetchedAt;
+      }
+    }
+    _lastUpdated = latestCachedAt;
   }
 
   @override
   void didUpdateWidget(covariant HomeScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.refreshInterval != oldWidget.refreshInterval) {
+    if (widget.refreshInterval != oldWidget.refreshInterval ||
+        widget.autoRefreshEnabled != oldWidget.autoRefreshEnabled) {
       _stopPolling();
       _syncPolling();
     }
@@ -100,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _syncPolling() {
-    final shouldPoll = _autoRefreshEnabled &&
+    final shouldPoll = widget.autoRefreshEnabled &&
         _isAppActive &&
         _isRouteActive &&
         widget.isActiveTab;
@@ -117,13 +148,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _stopPolling() {
     _pollTimer?.cancel();
     _pollTimer = null;
-  }
-
-  void _toggleAutoRefresh() {
-    setState(() {
-      _autoRefreshEnabled = !_autoRefreshEnabled;
-    });
-    _syncPolling();
   }
 
   Future<void> _refresh({bool isBackground = false}) async {
@@ -149,8 +173,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _successfulResults.clear();
           _failedResults.clear();
           _lastSuccessByGateway.clear();
+          _cachedOnlyGateways.clear();
           _isLoading = false;
         });
+        await widget.storageService.pruneCachedGatewayNodes(const <String>{});
         return;
       }
 
@@ -175,15 +201,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final fetchedAt = DateTime.now();
       var anySuccess = false;
 
+      for (final result in results) {
+        if (result.isSuccess) {
+          await widget.storageService.upsertCachedGatewayNodes(
+            gatewayId: result.gateway.id,
+            nodes: result.nodes,
+            fetchedAt: fetchedAt,
+          );
+        }
+      }
+      await widget.storageService.pruneCachedGatewayNodes(activeIds);
+      if (!mounted) {
+        return;
+      }
+
       setState(() {
         _successfulResults.removeWhere((id, _) => !activeIds.contains(id));
         _failedResults.removeWhere((id, _) => !activeIds.contains(id));
         _lastSuccessByGateway.removeWhere((id, _) => !activeIds.contains(id));
+        _cachedOnlyGateways.removeWhere((id) => !activeIds.contains(id));
         for (final result in results) {
           final id = result.gateway.id;
           if (result.isSuccess) {
             _successfulResults[id] = result;
             _failedResults.remove(id);
+            _cachedOnlyGateways.remove(id);
             _lastSuccessByGateway[id] = fetchedAt;
             anySuccess = true;
           } else {
@@ -351,7 +393,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           node: entry.$2,
           gatewayName: entry.$1.name,
           alias: _aliases[entry.$2.nodeId],
-          isStale: _failedResults.containsKey(gatewayId),
+          isStale: _failedResults.containsKey(gatewayId) ||
+              _cachedOnlyGateways.contains(gatewayId),
           lastSuccessAt: _lastSuccessByGateway[gatewayId],
           onTap: () => _openNodeDetail(entry.$1, entry.$2),
         ),
@@ -370,15 +413,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.appTitle),
-        actions: <Widget>[
-          IconButton(
-            tooltip: _autoRefreshEnabled
-                ? l10n.pauseAutoRefresh
-                : l10n.resumeAutoRefresh,
-            icon: Icon(_autoRefreshEnabled ? Icons.pause : Icons.play_arrow),
-            onPressed: _toggleAutoRefresh,
-          ),
-        ],
       ),
       body: SafeArea(
         top: false,

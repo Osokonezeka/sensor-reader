@@ -47,11 +47,23 @@ void main() {
     expect(find.text('System'), findsOneWidget);
     expect(find.text('Light'), findsOneWidget);
     expect(find.text('Dark'), findsOneWidget);
+    expect(find.text('Auto-refresh while open'), findsOneWidget);
     expect(find.text('5s'), findsOneWidget);
     expect(find.text('10s'), findsOneWidget);
     expect(find.text('30s'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Background sync (~15 min)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Background sync (~15 min)'), findsOneWidget);
     expect(find.text('Last background sync: Never'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('disable battery optimization'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(
       find.textContaining('disable battery optimization'),
       findsOneWidget,
@@ -92,8 +104,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Appearance'), findsOneWidget);
     expect(find.text('Language'), findsOneWidget);
+    expect(find.text('🌐 System default'), findsOneWidget);
 
-    await tester.tap(find.text('Polski'));
+    final appearanceButton = tester.widget<SegmentedButton<ThemeMode>>(
+      find.byType(SegmentedButton<ThemeMode>),
+    );
+    expect(appearanceButton.showSelectedIcon, isFalse);
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('🇵🇱 Polski').last);
     await tester.pumpAndSettle();
     expect(find.text('Wygląd'), findsOneWidget);
     expect(find.text('Język'), findsOneWidget);
@@ -102,11 +122,41 @@ void main() {
     expect(find.text('Ustawienia'), findsWidgets);
     expect(storage.loadLocale(), const Locale('pl'));
 
-    await tester.tap(find.text('English'));
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('🇬🇧 English').last);
     await tester.pumpAndSettle();
     expect(find.text('Appearance'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Gateways'), findsOneWidget);
     expect(storage.loadLocale(), const Locale('en'));
+  });
+
+  testWidgets('toggles auto-refresh while open from Settings', (
+    tester,
+  ) async {
+    await tester.pumpWidget(SensorReaderApp(storageService: storage));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+
+    final toggleFinder = find.widgetWithText(
+      SwitchListTile,
+      'Auto-refresh while open',
+    );
+    expect(toggleFinder, findsOneWidget);
+    expect(tester.widget<SwitchListTile>(toggleFinder).value, isTrue);
+
+    await tester.tap(toggleFinder);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<SwitchListTile>(toggleFinder).value, isFalse);
+    expect(storage.isAutoRefreshEnabled(), isFalse);
+
+    final intervalButton = tester.widget<SegmentedButton<int>>(
+      find.byType(SegmentedButton<int>),
+    );
+    expect(intervalButton.onSelectionChanged, isNull);
   });
 }

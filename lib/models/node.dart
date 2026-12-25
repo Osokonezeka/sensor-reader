@@ -48,6 +48,24 @@ class Node {
     );
   }
 
+  Map<String, dynamic> toJson() {
+    final encodedSensors = <String, dynamic>{};
+    sensors.forEach((sensorId, readings) {
+      encodedSensors[sensorId] =
+          readings.map((reading) => reading.toJson()).toList();
+    });
+    return <String, dynamic>{
+      'node_id': nodeId,
+      'age_s': ageS,
+      'seq': seq,
+      'rssi_dbm': rssiDbm,
+      'updated_at': updatedAt,
+      'vbat_v': vbatV,
+      'snr_db': snrDb,
+      'sensors': encodedSensors,
+    };
+  }
+
   static Map<String, Node> parseNodesResponse(Map<String, dynamic> json) {
     final rawNodes = json['nodes'];
     if (rawNodes is! Map<String, dynamic>) {

@@ -13,9 +13,11 @@ class AppShell extends StatefulWidget {
   final HistoryService? historyService;
   final ApiClient? apiClient;
   final ThemeMode themeMode;
+  final bool autoRefreshEnabled;
   final int refreshIntervalSeconds;
   final Locale? locale;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final ValueChanged<bool> onAutoRefreshChanged;
   final ValueChanged<int> onRefreshIntervalChanged;
   final ValueChanged<Locale?> onLocaleChanged;
 
@@ -25,9 +27,11 @@ class AppShell extends StatefulWidget {
     this.historyService,
     this.apiClient,
     required this.themeMode,
+    this.autoRefreshEnabled = true,
     required this.refreshIntervalSeconds,
     this.locale,
     required this.onThemeModeChanged,
+    required this.onAutoRefreshChanged,
     required this.onRefreshIntervalChanged,
     required this.onLocaleChanged,
   });
@@ -81,6 +85,7 @@ class _AppShellState extends State<AppShell> {
             apiClient: _apiClient,
             historyService: widget.historyService,
             refreshInterval: Duration(seconds: widget.refreshIntervalSeconds),
+            autoRefreshEnabled: widget.autoRefreshEnabled,
             isActiveTab: _selectedIndex == _homeTabIndex,
             onManageGateways: () => _selectTab(_gatewaysTabIndex),
           ),
@@ -91,9 +96,11 @@ class _AppShellState extends State<AppShell> {
           SettingsScreen(
             storageService: widget.storageService,
             themeMode: widget.themeMode,
+            autoRefreshEnabled: widget.autoRefreshEnabled,
             refreshIntervalSeconds: widget.refreshIntervalSeconds,
             locale: widget.locale,
             onThemeModeChanged: widget.onThemeModeChanged,
+            onAutoRefreshChanged: widget.onAutoRefreshChanged,
             onRefreshIntervalChanged: widget.onRefreshIntervalChanged,
             onLocaleChanged: widget.onLocaleChanged,
           ),
