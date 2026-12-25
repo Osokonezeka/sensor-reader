@@ -85,6 +85,8 @@ void main() {
 
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('30s'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('30s'));
     await tester.pumpAndSettle();
 

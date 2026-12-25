@@ -350,6 +350,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Periodically polls gateways while the app is open.';
 
   @override
+  String get keepScreenAwakeTitle => 'Keep screen awake';
+
+  @override
+  String get keepScreenAwakeSubtitle =>
+      'Prevents the screen from turning off while the app is open.';
+
+  @override
   String get refreshIntervalDescription =>
       'Live refresh interval while the app is open.';
 

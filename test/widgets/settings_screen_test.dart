@@ -76,4 +76,34 @@ void main() {
     );
     expect(find.text('Open battery settings'), findsNothing);
   });
+
+  testWidgets('toggles Keep screen awake switch via callback', (tester) async {
+    bool? toggledTo;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SettingsScreen(
+          storageService: storage,
+          themeMode: ThemeMode.system,
+          refreshIntervalSeconds: 5,
+          keepScreenAwake: false,
+          onThemeModeChanged: (_) {},
+          onAutoRefreshChanged: (_) {},
+          onKeepScreenAwakeChanged: (value) => toggledTo = value,
+          onRefreshIntervalChanged: (_) {},
+          onLocaleChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final toggle = find.widgetWithText(SwitchListTile, 'Keep screen awake');
+    await tester.scrollUntilVisible(toggle, 200);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(toggledTo, isTrue);
+  });
 }

@@ -6,6 +6,7 @@ import 'services/background_sync_service.dart';
 import 'services/history_service.dart';
 import 'services/notification_service.dart';
 import 'services/storage_service.dart';
+import 'services/wakelock_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -57,20 +58,51 @@ class SensorReaderApp extends StatefulWidget {
   State<SensorReaderApp> createState() => _SensorReaderAppState();
 }
 
-class _SensorReaderAppState extends State<SensorReaderApp> {
+class _SensorReaderAppState extends State<SensorReaderApp>
+    with WidgetsBindingObserver {
   late ThemeMode _themeMode;
   late bool _autoRefreshEnabled;
+  late bool _keepScreenAwake;
   late int _refreshIntervalSeconds;
   Locale? _locale;
+  bool _isForeground = true;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _themeMode = widget.storageService.loadThemeMode();
     _autoRefreshEnabled = widget.storageService.isAutoRefreshEnabled();
+    _keepScreenAwake = widget.storageService.isKeepScreenAwakeEnabled();
     _refreshIntervalSeconds =
         widget.storageService.loadRefreshIntervalSeconds();
     _locale = widget.storageService.loadLocale();
+    _syncWakelock();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    WakelockService.setEnabled(false);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isForeground = state == AppLifecycleState.resumed;
+    _syncWakelock();
+  }
+
+  void _syncWakelock() {
+    WakelockService.setEnabled(_keepScreenAwake && _isForeground);
+  }
+
+  Future<void> _handleKeepScreenAwakeChanged(bool enabled) async {
+    setState(() {
+      _keepScreenAwake = enabled;
+    });
+    _syncWakelock();
+    await widget.storageService.setKeepScreenAwakeEnabled(enabled);
   }
 
   Future<void> _handleThemeModeChanged(ThemeMode mode) async {
@@ -134,10 +166,12 @@ class _SensorReaderAppState extends State<SensorReaderApp> {
         historyService: widget.historyService,
         themeMode: _themeMode,
         autoRefreshEnabled: _autoRefreshEnabled,
+        keepScreenAwake: _keepScreenAwake,
         refreshIntervalSeconds: _refreshIntervalSeconds,
         locale: _locale,
         onThemeModeChanged: _handleThemeModeChanged,
         onAutoRefreshChanged: _handleAutoRefreshChanged,
+        onKeepScreenAwakeChanged: _handleKeepScreenAwakeChanged,
         onRefreshIntervalChanged: _handleRefreshIntervalChanged,
         onLocaleChanged: _handleLocaleChanged,
         onBackupRestored: _handleBackupRestored,

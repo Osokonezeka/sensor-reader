@@ -12,10 +12,12 @@ class SettingsScreen extends StatefulWidget {
   final HistoryService? historyService;
   final ThemeMode themeMode;
   final bool autoRefreshEnabled;
+  final bool keepScreenAwake;
   final int refreshIntervalSeconds;
   final Locale? locale;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<bool> onAutoRefreshChanged;
+  final ValueChanged<bool>? onKeepScreenAwakeChanged;
   final ValueChanged<int> onRefreshIntervalChanged;
   final ValueChanged<Locale?> onLocaleChanged;
   final VoidCallback? onBackupRestored;
@@ -26,10 +28,12 @@ class SettingsScreen extends StatefulWidget {
     this.historyService,
     required this.themeMode,
     this.autoRefreshEnabled = true,
+    this.keepScreenAwake = false,
     required this.refreshIntervalSeconds,
     this.locale,
     required this.onThemeModeChanged,
     required this.onAutoRefreshChanged,
+    this.onKeepScreenAwakeChanged,
     required this.onRefreshIntervalChanged,
     required this.onLocaleChanged,
     this.onBackupRestored,
@@ -574,6 +578,13 @@ class _SettingsScreenState extends State<SettingsScreen>
               subtitle: Text(l10n.autoRefreshSubtitle),
               value: widget.autoRefreshEnabled,
               onChanged: widget.onAutoRefreshChanged,
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.keepScreenAwakeTitle),
+              subtitle: Text(l10n.keepScreenAwakeSubtitle),
+              value: widget.keepScreenAwake,
+              onChanged: widget.onKeepScreenAwakeChanged,
             ),
             const SizedBox(height: 4),
             Text(

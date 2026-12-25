@@ -354,6 +354,13 @@ class AppLocalizationsPl extends AppLocalizations {
       'Okresowo pobiera dane z bramek, gdy aplikacja jest otwarta.';
 
   @override
+  String get keepScreenAwakeTitle => 'Nie wygaszaj ekranu';
+
+  @override
+  String get keepScreenAwakeSubtitle =>
+      'Zapobiega wygaszaniu ekranu, gdy aplikacja jest otwarta.';
+
+  @override
   String get refreshIntervalDescription =>
       'Częstotliwość odświeżania, gdy aplikacja jest otwarta.';
 

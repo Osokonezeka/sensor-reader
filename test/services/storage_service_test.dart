@@ -338,6 +338,18 @@ void main() {
       expect(reopened.isAutoRefreshEnabled(), isFalse);
     });
 
+    test('defaults keep screen awake to false and persists updates', () async {
+      expect(storage.isKeepScreenAwakeEnabled(), isFalse);
+
+      await storage.setKeepScreenAwakeEnabled(true);
+      var reopened = await StorageService.create();
+      expect(reopened.isKeepScreenAwakeEnabled(), isTrue);
+
+      await reopened.setKeepScreenAwakeEnabled(false);
+      reopened = await StorageService.create();
+      expect(reopened.isKeepScreenAwakeEnabled(), isFalse);
+    });
+
     test('saves, loads, and prunes cached gateway nodes', () async {
       expect(storage.loadCachedGatewayNodes(), isEmpty);
 
