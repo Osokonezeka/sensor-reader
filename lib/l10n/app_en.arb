@@ -64,6 +64,8 @@
   },
   "staleLabel": "Stale",
   "staleAge": "Stale • {age}",
+  "pinNodeTooltip": "Pin card position",
+  "unpinNodeTooltip": "Unpin card position",
   "@staleAge": {
     "placeholders": {
       "age": { "type": "String" }

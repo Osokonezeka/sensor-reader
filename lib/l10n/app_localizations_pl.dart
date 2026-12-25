@@ -77,6 +77,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String staleAge(String age) => 'Nieaktualne • $age';
 
   @override
+  String get pinNodeTooltip => 'Przypnij kartę';
+
+  @override
+  String get unpinNodeTooltip => 'Odepnij kartę';
+
+  @override
   String get gatewaysTitle => 'Bramki';
 
   @override

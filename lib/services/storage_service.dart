@@ -101,6 +101,8 @@ class BackgroundSyncStatus {
 class StorageService {
   static const String gatewaysKey = 'gateways';
   static const String nodeAliasesKey = 'node_aliases';
+  static const String nodeOrderKey = 'node_order';
+  static const String lockedNodeIdsKey = 'locked_node_ids';
   static const String backgroundSyncKey = 'background_sync_enabled';
   static const String backgroundSyncStatusKey = 'background_sync_status';
   static const String themeModeKey = 'theme_mode';
@@ -215,6 +217,46 @@ class StorageService {
   Future<void> removeNodeAlias(String nodeId) async {
     final aliases = loadNodeAliases()..remove(nodeId);
     await saveNodeAliases(aliases);
+  }
+
+  List<String> loadNodeOrder() {
+    final raw = _prefs.getString(nodeOrderKey);
+    if (raw == null || raw.trim().isEmpty) {
+      return <String>[];
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List<dynamic>) {
+        return <String>[];
+      }
+      return decoded.whereType<String>().toList();
+    } on FormatException {
+      return <String>[];
+    }
+  }
+
+  Future<void> saveNodeOrder(List<String> order) async {
+    await _prefs.setString(nodeOrderKey, jsonEncode(order));
+  }
+
+  Set<String> loadLockedNodeIds() {
+    final raw = _prefs.getString(lockedNodeIdsKey);
+    if (raw == null || raw.trim().isEmpty) {
+      return <String>{};
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List<dynamic>) {
+        return <String>{};
+      }
+      return decoded.whereType<String>().toSet();
+    } on FormatException {
+      return <String>{};
+    }
+  }
+
+  Future<void> saveLockedNodeIds(Set<String> lockedIds) async {
+    await _prefs.setString(lockedNodeIdsKey, jsonEncode(lockedIds.toList()));
   }
 
   bool isBackgroundSyncEnabled() {

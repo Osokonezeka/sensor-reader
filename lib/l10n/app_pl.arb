@@ -23,6 +23,8 @@
   "ageHours": "{hours} godz. temu",
   "staleLabel": "Nieaktualne",
   "staleAge": "Nieaktualne • {age}",
+  "pinNodeTooltip": "Przypnij kartę",
+  "unpinNodeTooltip": "Odepnij kartę",
   "gatewaysTitle": "Bramki",
   "noGatewaysAdded": "Nie dodano jeszcze żadnych bramek. Stuknij +, aby dodać bramkę.",
   "editGatewayTooltip": "Edytuj bramkę",

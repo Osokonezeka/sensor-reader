@@ -228,4 +228,62 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
     expect(requestCount, 1);
   });
+
+  testWidgets('pins node cards and preserves locked indices on reorder', (
+    tester,
+  ) async {
+    const multiNodesJson = '''
+{
+  "nodes": {
+    "A": {
+      "sensors": {"s1": [{"unit": "°C", "type": 101, "raw": 0, "value": 20}]},
+      "age_s": 1, "seq": 1, "rssi_dbm": -70, "updated_at": 10, "vbat_v": 4.0, "snr_db": 12, "node_id": "A"
+    },
+    "L": {
+      "sensors": {"s1": [{"unit": "°C", "type": 101, "raw": 0, "value": 21}]},
+      "age_s": 1, "seq": 1, "rssi_dbm": -70, "updated_at": 10, "vbat_v": 4.0, "snr_db": 12, "node_id": "L"
+    },
+    "B": {
+      "sensors": {"s1": [{"unit": "°C", "type": 101, "raw": 0, "value": 22}]},
+      "age_s": 1, "seq": 1, "rssi_dbm": -70, "updated_at": 10, "vbat_v": 4.0, "snr_db": 12, "node_id": "B"
+    }
+  }
+}
+''';
+    final apiClient = ApiClient(
+      client: MockClient((_) async => http.Response(multiNodesJson, 200)),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: HomeScreen(storageService: storage, apiClient: apiClient),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Pin the middle card "L".
+    final pinButtons = find.byTooltip('Pin card position');
+    expect(pinButtons, findsNWidgets(3));
+    await tester.tap(pinButtons.at(1));
+    await tester.pumpAndSettle();
+
+    expect(storage.loadLockedNodeIds(), <String>{'L'});
+    expect(find.byTooltip('Unpin card position'), findsOneWidget);
+    // Locked card has no ReorderableDelayedDragStartListener.
+    expect(
+      find.byType(ReorderableDelayedDragStartListener),
+      findsNWidgets(2),
+    );
+
+    // Trigger reorder of "A" (0) past locked "L" (1) to index 2 (after "L").
+    final listView = tester.widget<ReorderableListView>(
+      find.byType(ReorderableListView),
+    );
+    listView.onReorderItem!(0, 2);
+    await tester.pumpAndSettle();
+
+    expect(storage.loadNodeOrder(), <String>['B', 'L', 'A']);
+  });
 }

@@ -57,6 +57,8 @@ abstract class AppLocalizations {
   String ageHours(int hours);
   String get staleLabel;
   String staleAge(String age);
+  String get pinNodeTooltip;
+  String get unpinNodeTooltip;
   String get gatewaysTitle;
   String get noGatewaysAdded;
   String get editGatewayTooltip;
