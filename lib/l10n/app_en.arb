@@ -244,6 +244,8 @@
     }
   },
   "batteryOptimizationNote": "Tip: On Android, disable battery optimization for Sensor Reader if background sync is delayed by the OS.",
+  "openBatterySettings": "Open battery settings",
+  "openBatterySettingsError": "Could not open battery settings.",
   "alertsTooltip": "Alerts",
   "alertsTitle": "Node Alerts",
   "lowBatteryThresholdLabel": "Low battery alert (%)",

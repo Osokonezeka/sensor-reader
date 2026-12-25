@@ -119,6 +119,8 @@
   "lastBackgroundSyncOk": "Ostatnia synchronizacja w tle: {time} (OK • zapisano: {count})",
   "lastBackgroundSyncFailed": "Ostatnia synchronizacja w tle: {time} ({error})",
   "batteryOptimizationNote": "Wskazówka: W systemie Android wyłącz optymalizację baterii dla Sensor Reader, jeśli system opóźnia synchronizację w tle.",
+  "openBatterySettings": "Otwórz ustawienia baterii",
+  "openBatterySettingsError": "Nie udało się otworzyć ustawień baterii.",
   "alertsTooltip": "Alerty",
   "alertsTitle": "Alerty węzła",
   "lowBatteryThresholdLabel": "Alert niskiej baterii (%)",
