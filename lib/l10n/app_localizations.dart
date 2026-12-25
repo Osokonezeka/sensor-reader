@@ -136,6 +136,10 @@ abstract class AppLocalizations {
   String get backgroundSyncTitle;
   String get backgroundSyncSubtitle;
   String get backgroundSyncError;
+  String get lastBackgroundSyncNever;
+  String lastBackgroundSyncOk(String time, int count);
+  String lastBackgroundSyncFailed(String time, String error);
+  String get batteryOptimizationNote;
   String get apiGatewayReachable;
   String get apiInvalidConfig;
   String get apiEmptyNodeId;

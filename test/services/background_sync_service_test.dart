@@ -102,14 +102,17 @@ void main() {
         }),
       );
 
-      final count = await syncAllGateways(
+      final result = await syncAllGateways(
         storageService: storage,
         apiClient: apiClient,
         historyService: history,
       );
 
       expect(called, isFalse);
-      expect(count, 0);
+      expect(result.gatewayCount, 0);
+      expect(result.savedCount, 0);
+      expect(result.failedCount, 0);
+      expect(result.allFailed, isFalse);
     });
 
     test('saves readings from healthy gateways and skips duplicates', () async {
@@ -137,11 +140,34 @@ void main() {
         historyService: history,
       );
 
-      expect(first, 1);
-      expect(second, 0);
+      expect(first.gatewayCount, 2);
+      expect(first.savedCount, 1);
+      expect(first.failedCount, 1);
+      expect(first.allFailed, isFalse);
+      expect(second.savedCount, 0);
       expect(store.readings, hasLength(1));
       expect(store.readings.first.gatewayId, 'gw-1');
       expect(store.readings.first.unit, '°C');
+    });
+
+    test('reports allFailed when every gateway returns an error', () async {
+      await storage.saveGateways(const <GatewayConfig>[
+        GatewayConfig(id: 'gw-1', name: 'Home', ip: '192.168.1.10'),
+      ]);
+      final apiClient = ApiClient(
+        client: MockClient((_) async => http.Response('down', 503)),
+      );
+
+      final result = await syncAllGateways(
+        storageService: storage,
+        apiClient: apiClient,
+        historyService: history,
+      );
+
+      expect(result.allFailed, isTrue);
+      expect(result.failedCount, 1);
+      expect(result.savedCount, 0);
+      expect(result.firstError, contains('503'));
     });
   });
 

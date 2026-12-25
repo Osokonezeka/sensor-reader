@@ -221,5 +221,43 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('persists and restores background sync status', () async {
+      expect(storage.loadBackgroundSyncStatus(), isNull);
+
+      const okStatus = BackgroundSyncStatus(
+        timestampMs: 1735084800000,
+        isSuccess: true,
+        savedCount: 3,
+      );
+      await storage.saveBackgroundSyncStatus(okStatus);
+      var reopened = await StorageService.create();
+      final loadedOk = reopened.loadBackgroundSyncStatus()!;
+      expect(loadedOk.timestampMs, 1735084800000);
+      expect(loadedOk.isSuccess, isTrue);
+      expect(loadedOk.savedCount, 3);
+      expect(loadedOk.errorMessage, isNull);
+
+      const errStatus = BackgroundSyncStatus(
+        timestampMs: 1735085700000,
+        isSuccess: false,
+        savedCount: 0,
+        errorMessage: 'Connection timed out',
+      );
+      await reopened.saveBackgroundSyncStatus(errStatus);
+      reopened = await StorageService.create();
+      final loadedErr = reopened.loadBackgroundSyncStatus()!;
+      expect(loadedErr.isSuccess, isFalse);
+      expect(loadedErr.errorMessage, 'Connection timed out');
+    });
+
+    test('returns null for corrupted background sync status JSON', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        StorageService.backgroundSyncStatusKey: '{broken',
+      });
+      storage = await StorageService.create();
+
+      expect(storage.loadBackgroundSyncStatus(), isNull);
+    });
   });
 }
