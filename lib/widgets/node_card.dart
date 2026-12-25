@@ -42,7 +42,10 @@ class NodeCard extends StatelessWidget {
     final theme = Theme.of(context);
     final primaryReadings = _extractPrimaryReadings();
     final batteryPct = node.batteryPercent.round();
-    final signalColor = _signalColor(node.signalQuality);
+    final signalColor = _signalColor(
+      node.signalQuality,
+      theme.brightness == Brightness.dark,
+    );
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -137,14 +140,14 @@ class NodeCard extends StatelessWidget {
     return Icons.battery_alert;
   }
 
-  Color _signalColor(SignalQuality quality) {
+  Color _signalColor(SignalQuality quality, bool isDark) {
     switch (quality) {
       case SignalQuality.excellent:
-        return Colors.green.shade700;
+        return isDark ? Colors.green.shade300 : Colors.green.shade700;
       case SignalQuality.acceptable:
-        return Colors.orange.shade800;
+        return isDark ? Colors.orange.shade300 : Colors.orange.shade800;
       case SignalQuality.poor:
-        return Colors.red.shade700;
+        return isDark ? Colors.red.shade300 : Colors.red.shade700;
     }
   }
 

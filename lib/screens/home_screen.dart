@@ -18,6 +18,8 @@ class HomeScreen extends StatefulWidget {
   final ApiClient? apiClient;
   final HistoryService? historyService;
   final Duration refreshInterval;
+  final bool isActiveTab;
+  final VoidCallback? onManageGateways;
 
   const HomeScreen({
     super.key,
@@ -25,6 +27,8 @@ class HomeScreen extends StatefulWidget {
     this.apiClient,
     this.historyService,
     this.refreshInterval = defaultRefreshInterval,
+    this.isActiveTab = true,
+    this.onManageGateways,
   });
 
   @override
@@ -61,6 +65,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.refreshInterval != oldWidget.refreshInterval) {
+      _stopPolling();
+      _syncPolling();
+    }
+    if (widget.isActiveTab != oldWidget.isActiveTab) {
+      if (widget.isActiveTab) {
+        _refresh();
+      }
+      _syncPolling();
+    }
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _isAppActive = state == AppLifecycleState.resumed;
     _syncPolling();
@@ -77,7 +96,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _syncPolling() {
-    final shouldPoll = _autoRefreshEnabled && _isAppActive && _isRouteActive;
+    final shouldPoll = _autoRefreshEnabled &&
+        _isAppActive &&
+        _isRouteActive &&
+        widget.isActiveTab;
     if (shouldPoll) {
       _pollTimer ??= Timer.periodic(
         widget.refreshInterval,
@@ -195,6 +217,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openGatewaysScreen() async {
+    final onManageGateways = widget.onManageGateways;
+    if (onManageGateways != null) {
+      onManageGateways();
+      return;
+    }
     _isRouteActive = false;
     _syncPolling();
     await Navigator.of(context).push<void>(
@@ -315,11 +342,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             icon: Icon(_autoRefreshEnabled ? Icons.pause : Icons.play_arrow),
             onPressed: _toggleAutoRefresh,
           ),
-          IconButton(
-            tooltip: 'Gateways',
-            icon: const Icon(Icons.router),
-            onPressed: _openGatewaysScreen,
-          ),
         ],
       ),
       body: SafeArea(
@@ -380,6 +402,9 @@ class _GatewayErrorBanner extends StatelessWidget {
               ),
             ),
             TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: colorScheme.onErrorContainer,
+              ),
               onPressed: onRetry,
               child: const Text('Retry'),
             ),

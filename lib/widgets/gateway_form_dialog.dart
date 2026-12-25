@@ -198,9 +198,11 @@ class _StatusFeedback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final color = result.isOnline
-        ? Colors.green.shade700
-        : Theme.of(context).colorScheme.error;
+        ? (isDark ? Colors.green.shade300 : Colors.green.shade700)
+        : theme.colorScheme.error;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
