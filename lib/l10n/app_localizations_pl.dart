@@ -1,0 +1,329 @@
+import 'app_localizations.dart';
+
+class AppLocalizationsPl extends AppLocalizations {
+  AppLocalizationsPl([String locale = 'pl']) : super(locale);
+
+  @override
+  String get appTitle => 'Sensor Reader';
+
+  @override
+  String get navHome => 'Główna';
+
+  @override
+  String get navGateways => 'Bramki';
+
+  @override
+  String get navSettings => 'Ustawienia';
+
+  @override
+  String get pauseAutoRefresh => 'Wstrzymaj auto-odświeżanie';
+
+  @override
+  String get resumeAutoRefresh => 'Wznów auto-odświeżanie';
+
+  @override
+  String lastUpdated(String time) => 'Ostatnia aktualizacja: $time';
+
+  @override
+  String get noGatewaysConfigured =>
+      'Nie skonfigurowano jeszcze żadnych bramek.';
+
+  @override
+  String get manageGateways => 'Zarządzaj bramkami';
+
+  @override
+  String get noNodesLoaded => 'Nie udało się załadować żadnych węzłów.';
+
+  @override
+  String get noNodesReturned => 'Bramki nie zwróciły jeszcze żadnych węzłów.';
+
+  @override
+  String get retry => 'Ponów';
+
+  @override
+  String gatewayOffline(String name) => '$name • Offline';
+
+  @override
+  String get unableToReachGateway => 'Nie można połączyć się z bramką.';
+
+  @override
+  String saveHistoryError(String error) =>
+      'Nie udało się zapisać odczytów w historii: $error';
+
+  @override
+  String loadHistoryError(String error) =>
+      'Nie udało się wczytać historii odczytów: $error';
+
+  @override
+  String get noPrimaryReadings => 'Brak głównych odczytów.';
+
+  @override
+  String ageSeconds(int seconds) => '$seconds s temu';
+
+  @override
+  String ageMinutes(int minutes) => '$minutes min temu';
+
+  @override
+  String ageMinutesSeconds(int minutes, int seconds) =>
+      '$minutes min $seconds s temu';
+
+  @override
+  String ageHours(int hours) => '$hours godz. temu';
+
+  @override
+  String get gatewaysTitle => 'Bramki';
+
+  @override
+  String get noGatewaysAdded =>
+      'Nie dodano jeszcze żadnych bramek. Stuknij +, aby dodać bramkę.';
+
+  @override
+  String get editGatewayTooltip => 'Edytuj bramkę';
+
+  @override
+  String get deleteGatewayTooltip => 'Usuń bramkę';
+
+  @override
+  String get addGatewayTooltip => 'Dodaj bramkę';
+
+  @override
+  String get deleteGatewayTitle => 'Usuń bramkę';
+
+  @override
+  String deleteGatewayConfirm(String name, String ip) =>
+      'Usunąć „$name” ($ip)?';
+
+  @override
+  String get cancel => 'Anuluj';
+
+  @override
+  String get delete => 'Usuń';
+
+  @override
+  String get save => 'Zapisz';
+
+  @override
+  String get clear => 'Wyczyść';
+
+  @override
+  String gatewayAdded(String name) => 'Dodano bramkę „$name”.';
+
+  @override
+  String gatewayUpdated(String name) => 'Zaktualizowano bramkę „$name”.';
+
+  @override
+  String gatewayDeleted(String name) => 'Usunięto bramkę „$name”.';
+
+  @override
+  String get addGatewayTitle => 'Dodaj bramkę';
+
+  @override
+  String get editGatewayTitle => 'Edytuj bramkę';
+
+  @override
+  String get nameLabel => 'Nazwa';
+
+  @override
+  String get nameHint => 'np. Bramka domowa';
+
+  @override
+  String get nameValidationError => 'Wpisz nazwę bramki.';
+
+  @override
+  String get ipLabel => 'Adres IP';
+
+  @override
+  String get ipHint => 'np. 192.168.1.50';
+
+  @override
+  String get ipValidationError => 'Wpisz poprawny adres IPv4.';
+
+  @override
+  String get portLabel => 'Port';
+
+  @override
+  String get portValidationError => 'Wpisz port od 1 do 65535.';
+
+  @override
+  String get testConnection => 'Testuj połączenie';
+
+  @override
+  String get testingConnection => 'Testowanie...';
+
+  @override
+  String get editAliasTooltip => 'Edytuj nazwę';
+
+  @override
+  String get editNodeNameTitle => 'Edytuj nazwę węzła';
+
+  @override
+  String get customAliasLabel => 'Własna nazwa';
+
+  @override
+  String nodeIdHelper(String nodeId) =>
+      'ID węzła ($nodeId) nigdy się nie zmienia.';
+
+  @override
+  String get nodeAndGatewaySection => 'Węzeł i bramka';
+
+  @override
+  String get displayNameLabel => 'Wyświetlana nazwa';
+
+  @override
+  String get nodeIdLabel => 'ID węzła';
+
+  @override
+  String get gatewayLabel => 'Bramka';
+
+  @override
+  String get gatewayAddressLabel => 'Adres bramki';
+
+  @override
+  String get telemetrySection => 'Telemetria';
+
+  @override
+  String get batteryLabel => 'Bateria';
+
+  @override
+  String get signalSnrLabel => 'Sygnał (SNR)';
+
+  @override
+  String get rssiLabel => 'RSSI';
+
+  @override
+  String get lastRefreshLabel => 'Ostatnie odświeżenie';
+
+  @override
+  String get sequenceLabel => 'Sekwencja (seq)';
+
+  @override
+  String get updatedAtLabel => 'Zaktualizowano';
+
+  @override
+  String get signalExcellent => 'Doskonały';
+
+  @override
+  String get signalAcceptable => 'Akceptowalny';
+
+  @override
+  String get signalPoor => 'Słaby';
+
+  @override
+  String get sensorsSection => 'Czujniki';
+
+  @override
+  String sensorIdLabel(String sensorId) => 'ID czujnika: $sensorId';
+
+  @override
+  String sensorReadingLine(
+    String name,
+    int type,
+    String value,
+    String unit,
+    int raw,
+  ) =>
+      '$name (typ $type): $value $unit (surowy: $raw)';
+
+  @override
+  String get noSensorsReported => 'Ten węzeł nie zgłosił żadnych czujników.';
+
+  @override
+  String get historySection => 'Historia';
+
+  @override
+  String get historyUnavailable => 'Pamięć historii jest niedostępna.';
+
+  @override
+  String get couldNotRefreshNode => 'Nie udało się odświeżyć węzła.';
+
+  @override
+  String dayRangeLabel(int days) => '${days}D';
+
+  @override
+  String get notEnoughData => 'Za mało danych';
+
+  @override
+  String get statMin => 'Min';
+
+  @override
+  String get statAvg => 'Śr.';
+
+  @override
+  String get statMax => 'Maks';
+
+  @override
+  String get settingsTitle => 'Ustawienia';
+
+  @override
+  String get appearanceSection => 'Wygląd';
+
+  @override
+  String get themeSystem => 'Systemowy';
+
+  @override
+  String get themeLight => 'Jasny';
+
+  @override
+  String get themeDark => 'Ciemny';
+
+  @override
+  String get languageSection => 'Język';
+
+  @override
+  String get languageSystem => 'Systemowy';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languagePolish => 'Polski';
+
+  @override
+  String get refreshAndSyncSection => 'Odświeżanie i synchronizacja';
+
+  @override
+  String get refreshIntervalDescription =>
+      'Częstotliwość odświeżania, gdy aplikacja jest otwarta.';
+
+  @override
+  String secondsLabel(int seconds) => '$seconds s';
+
+  @override
+  String get backgroundSyncTitle => 'Synchronizacja w tle (~15 min)';
+
+  @override
+  String get backgroundSyncSubtitle =>
+      'Zapisuje odczyty po zamknięciu w sieci lokalnej.';
+
+  @override
+  String get backgroundSyncError =>
+      'Nie udało się zaktualizować harmonogramu synchronizacji.';
+
+  @override
+  String get apiGatewayReachable => 'Bramka dostępna.';
+
+  @override
+  String get apiInvalidConfig => 'Nieprawidłowy adres IP lub port bramki.';
+
+  @override
+  String get apiEmptyNodeId => 'ID węzła nie może być puste.';
+
+  @override
+  String apiHttpError(int statusCode) =>
+      'Bramka zwróciła kod HTTP $statusCode.';
+
+  @override
+  String apiTimeout(String duration) =>
+      'Przekroczono limit czasu połączenia ($duration).';
+
+  @override
+  String apiUnreachable(String address) =>
+      'Nie można połączyć się z bramką $address.';
+
+  @override
+  String apiNetworkError(String details) => 'Błąd sieci: $details';
+
+  @override
+  String apiInvalidFormat(String details) =>
+      'Nieprawidłowy format odpowiedzi: $details';
+}

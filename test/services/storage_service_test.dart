@@ -191,5 +191,35 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('defaults locale to null and persists en/pl changes', () async {
+      expect(storage.loadLocale(), isNull);
+
+      await storage.saveLocale(const Locale('pl'));
+      var reopened = await StorageService.create();
+      expect(reopened.loadLocale(), const Locale('pl'));
+
+      await reopened.saveLocale(const Locale('en'));
+      reopened = await StorageService.create();
+      expect(reopened.loadLocale(), const Locale('en'));
+
+      await reopened.saveLocale(null);
+      reopened = await StorageService.create();
+      expect(reopened.loadLocale(), isNull);
+    });
+
+    test('falls back to null on unknown locale and rejects unsupported saves',
+        () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        StorageService.localeCodeKey: 'xx',
+      });
+      storage = await StorageService.create();
+      expect(storage.loadLocale(), isNull);
+
+      expect(
+        () => storage.saveLocale(const Locale('de')),
+        throwsArgumentError,
+      );
+    });
   });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'l10n/app_localizations.dart';
 import 'screens/app_shell.dart';
 import 'services/background_sync_service.dart';
 import 'services/history_service.dart';
@@ -48,6 +49,7 @@ class SensorReaderApp extends StatefulWidget {
 class _SensorReaderAppState extends State<SensorReaderApp> {
   late ThemeMode _themeMode;
   late int _refreshIntervalSeconds;
+  Locale? _locale;
 
   @override
   void initState() {
@@ -55,6 +57,7 @@ class _SensorReaderAppState extends State<SensorReaderApp> {
     _themeMode = widget.storageService.loadThemeMode();
     _refreshIntervalSeconds =
         widget.storageService.loadRefreshIntervalSeconds();
+    _locale = widget.storageService.loadLocale();
   }
 
   Future<void> _handleThemeModeChanged(ThemeMode mode) async {
@@ -71,10 +74,20 @@ class _SensorReaderAppState extends State<SensorReaderApp> {
     await widget.storageService.saveRefreshIntervalSeconds(seconds);
   }
 
+  Future<void> _handleLocaleChanged(Locale? locale) async {
+    setState(() {
+      _locale = locale;
+    });
+    await widget.storageService.saveLocale(locale);
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Sensor Reader',
+      locale: _locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       themeMode: _themeMode,
       theme: ThemeData(
         colorSchemeSeed: Colors.teal,
@@ -91,8 +104,10 @@ class _SensorReaderAppState extends State<SensorReaderApp> {
         historyService: widget.historyService,
         themeMode: _themeMode,
         refreshIntervalSeconds: _refreshIntervalSeconds,
+        locale: _locale,
         onThemeModeChanged: _handleThemeModeChanged,
         onRefreshIntervalChanged: _handleRefreshIntervalChanged,
+        onLocaleChanged: _handleLocaleChanged,
       ),
     );
   }

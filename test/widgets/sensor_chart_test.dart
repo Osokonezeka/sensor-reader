@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:sensor_reader/l10n/app_localizations.dart';
 import 'package:sensor_reader/models/historical_reading.dart';
 import 'package:sensor_reader/widgets/sensor_chart.dart';
 
@@ -23,6 +24,8 @@ HistoricalReading _reading(int hoursAgo, double value) {
 void main() {
   Widget wrap(Widget child) {
     return MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(body: SingleChildScrollView(child: child)),
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/node.dart';
 import '../models/node_health.dart';
 import '../models/sensor_reading.dart';
@@ -39,6 +40,7 @@ class NodeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final primaryReadings = _extractPrimaryReadings();
     final batteryPct = node.batteryPercent.round();
@@ -81,7 +83,7 @@ class NodeCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    _formatAge(node.ageS),
+                    _formatAge(l10n, node.ageS),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -91,7 +93,7 @@ class NodeCard extends StatelessWidget {
               const SizedBox(height: 12),
               if (primaryReadings.isEmpty)
                 Text(
-                  'No primary readings available.',
+                  l10n.noPrimaryReadings,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -151,17 +153,19 @@ class NodeCard extends StatelessWidget {
     }
   }
 
-  String _formatAge(int ageSeconds) {
+  String _formatAge(AppLocalizations l10n, int ageSeconds) {
     if (ageSeconds < 60) {
-      return '${ageSeconds}s ago';
+      return l10n.ageSeconds(ageSeconds);
     }
     if (ageSeconds < 3600) {
       final minutes = ageSeconds ~/ 60;
       final seconds = ageSeconds % 60;
-      return seconds == 0 ? '${minutes}m ago' : '${minutes}m ${seconds}s ago';
+      return seconds == 0
+          ? l10n.ageMinutes(minutes)
+          : l10n.ageMinutesSeconds(minutes, seconds);
     }
     final hours = ageSeconds ~/ 3600;
-    return '${hours}h ago';
+    return l10n.ageHours(hours);
   }
 }
 

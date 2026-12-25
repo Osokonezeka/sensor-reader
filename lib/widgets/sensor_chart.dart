@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/historical_reading.dart';
 
 class SensorStats {
@@ -54,6 +55,7 @@ class SensorChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
     final stats = SensorStats.fromReadings(readings);
     final hasEnoughData = readings.length >= 2 &&
@@ -78,10 +80,10 @@ class SensorChart extends StatelessWidget {
             ],
             const SizedBox(height: 12),
             if (!hasEnoughData)
-              const SizedBox(
+              SizedBox(
                 height: 120,
                 child: Center(
-                  child: Text('Not enough data yet'),
+                  child: Text(l10n.notEnoughData),
                 ),
               )
             else
@@ -232,16 +234,23 @@ class _StatsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final suffix = unit.isEmpty ? '' : ' $unit';
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: <Widget>[
-        _StatBadge(label: 'Min', value: '${_formatValue(stats.min)}$suffix'),
         _StatBadge(
-          label: 'Avg',
+          label: l10n.statMin,
+          value: '${_formatValue(stats.min)}$suffix',
+        ),
+        _StatBadge(
+          label: l10n.statAvg,
           value: '${_formatValue(stats.average)}$suffix',
         ),
-        _StatBadge(label: 'Max', value: '${_formatValue(stats.max)}$suffix'),
+        _StatBadge(
+          label: l10n.statMax,
+          value: '${_formatValue(stats.max)}$suffix',
+        ),
       ],
     );
   }

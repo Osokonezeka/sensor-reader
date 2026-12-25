@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/gateway_config.dart';
 import '../services/api_client.dart';
 import '../services/storage_service.dart';
@@ -62,26 +63,30 @@ class _GatewaysScreenState extends State<GatewaysScreen> {
     }
 
     setState(_loadGateways);
-    final action = existing == null ? 'added' : 'updated';
+    final l10n = AppLocalizations.of(context);
+    final message = existing == null
+        ? l10n.gatewayAdded(result.name)
+        : l10n.gatewayUpdated(result.name);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Gateway "${result.name}" $action.')),
+      SnackBar(content: Text(message)),
     );
   }
 
   Future<void> _confirmDelete(GatewayConfig gateway) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Gateway'),
-        content: Text('Delete "${gateway.name}" (${gateway.ip})?'),
+        title: Text(l10n.deleteGatewayTitle),
+        content: Text(l10n.deleteGatewayConfirm(gateway.name, gateway.ip)),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -97,24 +102,26 @@ class _GatewaysScreenState extends State<GatewaysScreen> {
 
     setState(_loadGateways);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Gateway "${gateway.name}" deleted.')),
+      SnackBar(content: Text(l10n.gatewayDeleted(gateway.name))),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Gateways'),
+        title: Text(l10n.gatewaysTitle),
       ),
       body: SafeArea(
         top: false,
         child: _gateways.isEmpty
-            ? const Center(
+            ? Center(
                 child: Padding(
-                  padding: EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(24),
                   child: Text(
-                    'No gateways added yet. Tap + to add a gateway.',
+                    l10n.noGatewaysAdded,
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -133,13 +140,13 @@ class _GatewaysScreenState extends State<GatewaysScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           IconButton(
-                            tooltip: 'Edit gateway',
+                            tooltip: l10n.editGatewayTooltip,
                             icon: const Icon(Icons.edit),
                             onPressed: () =>
                                 _openGatewayForm(existing: gateway),
                           ),
                           IconButton(
-                            tooltip: 'Delete gateway',
+                            tooltip: l10n.deleteGatewayTooltip,
                             icon: const Icon(Icons.delete),
                             onPressed: () => _confirmDelete(gateway),
                           ),
@@ -151,7 +158,7 @@ class _GatewaysScreenState extends State<GatewaysScreen> {
               ),
       ),
       floatingActionButton: FloatingActionButton(
-        tooltip: 'Add gateway',
+        tooltip: l10n.addGatewayTooltip,
         onPressed: () => _openGatewayForm(),
         child: const Icon(Icons.add),
       ),

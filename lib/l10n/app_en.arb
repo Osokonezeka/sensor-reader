@@ -1,0 +1,220 @@
+{
+  "@@locale": "en",
+  "appTitle": "Sensor Reader",
+  "navHome": "Home",
+  "navGateways": "Gateways",
+  "navSettings": "Settings",
+  "pauseAutoRefresh": "Pause auto-refresh",
+  "resumeAutoRefresh": "Resume auto-refresh",
+  "lastUpdated": "Last updated: {time}",
+  "@lastUpdated": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "noGatewaysConfigured": "No gateways configured yet.",
+  "manageGateways": "Manage Gateways",
+  "noNodesLoaded": "No nodes could be loaded.",
+  "noNodesReturned": "No nodes returned by your gateways yet.",
+  "retry": "Retry",
+  "gatewayOffline": "{name} • Offline",
+  "@gatewayOffline": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "unableToReachGateway": "Unable to reach gateway.",
+  "saveHistoryError": "Could not save readings to local history: {error}",
+  "@saveHistoryError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "loadHistoryError": "Could not load historical readings: {error}",
+  "@loadHistoryError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "noPrimaryReadings": "No primary readings available.",
+  "ageSeconds": "{seconds}s ago",
+  "@ageSeconds": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "ageMinutes": "{minutes}m ago",
+  "@ageMinutes": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "ageMinutesSeconds": "{minutes}m {seconds}s ago",
+  "@ageMinutesSeconds": {
+    "placeholders": {
+      "minutes": { "type": "int" },
+      "seconds": { "type": "int" }
+    }
+  },
+  "ageHours": "{hours}h ago",
+  "@ageHours": {
+    "placeholders": {
+      "hours": { "type": "int" }
+    }
+  },
+  "gatewaysTitle": "Gateways",
+  "noGatewaysAdded": "No gateways added yet. Tap + to add a gateway.",
+  "editGatewayTooltip": "Edit gateway",
+  "deleteGatewayTooltip": "Delete gateway",
+  "addGatewayTooltip": "Add gateway",
+  "deleteGatewayTitle": "Delete Gateway",
+  "deleteGatewayConfirm": "Delete \"{name}\" ({ip})?",
+  "@deleteGatewayConfirm": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "ip": { "type": "String" }
+    }
+  },
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "save": "Save",
+  "clear": "Clear",
+  "gatewayAdded": "Gateway \"{name}\" added.",
+  "@gatewayAdded": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "gatewayUpdated": "Gateway \"{name}\" updated.",
+  "@gatewayUpdated": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "gatewayDeleted": "Gateway \"{name}\" deleted.",
+  "@gatewayDeleted": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "addGatewayTitle": "Add Gateway",
+  "editGatewayTitle": "Edit Gateway",
+  "nameLabel": "Name",
+  "nameHint": "e.g. Home Gateway",
+  "nameValidationError": "Enter a gateway name.",
+  "ipLabel": "IP Address",
+  "ipHint": "e.g. 192.168.1.50",
+  "ipValidationError": "Enter a valid IPv4 address.",
+  "portLabel": "Port",
+  "portValidationError": "Enter a port between 1 and 65535.",
+  "testConnection": "Test Connection",
+  "testingConnection": "Testing...",
+  "editAliasTooltip": "Edit alias",
+  "editNodeNameTitle": "Edit Node Name",
+  "customAliasLabel": "Custom alias",
+  "nodeIdHelper": "Node ID ({nodeId}) never changes.",
+  "@nodeIdHelper": {
+    "placeholders": {
+      "nodeId": { "type": "String" }
+    }
+  },
+  "nodeAndGatewaySection": "Node & Gateway",
+  "displayNameLabel": "Display Name",
+  "nodeIdLabel": "Node ID",
+  "gatewayLabel": "Gateway",
+  "gatewayAddressLabel": "Gateway Address",
+  "telemetrySection": "Telemetry",
+  "batteryLabel": "Battery",
+  "signalSnrLabel": "Signal (SNR)",
+  "rssiLabel": "RSSI",
+  "lastRefreshLabel": "Last Refresh",
+  "sequenceLabel": "Sequence (seq)",
+  "updatedAtLabel": "Updated At",
+  "signalExcellent": "Excellent",
+  "signalAcceptable": "Acceptable",
+  "signalPoor": "Poor",
+  "sensorsSection": "Sensors",
+  "sensorIdLabel": "Sensor ID: {sensorId}",
+  "@sensorIdLabel": {
+    "placeholders": {
+      "sensorId": { "type": "String" }
+    }
+  },
+  "sensorReadingLine": "{name} (type {type}): {value} {unit} (raw: {raw})",
+  "@sensorReadingLine": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "type": { "type": "int" },
+      "value": { "type": "String" },
+      "unit": { "type": "String" },
+      "raw": { "type": "int" }
+    }
+  },
+  "noSensorsReported": "No sensors reported by this node.",
+  "historySection": "History",
+  "historyUnavailable": "History storage is not available.",
+  "couldNotRefreshNode": "Could not refresh node.",
+  "dayRangeLabel": "{days}D",
+  "@dayRangeLabel": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "notEnoughData": "Not enough data yet",
+  "statMin": "Min",
+  "statAvg": "Avg",
+  "statMax": "Max",
+  "settingsTitle": "Settings",
+  "appearanceSection": "Appearance",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "languageSection": "Language",
+  "languageSystem": "System default",
+  "languageEnglish": "English",
+  "languagePolish": "Polski",
+  "refreshAndSyncSection": "Refresh & Sync",
+  "refreshIntervalDescription": "Live refresh interval while the app is open.",
+  "secondsLabel": "{seconds}s",
+  "@secondsLabel": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "backgroundSyncTitle": "Background sync (~15 min)",
+  "backgroundSyncSubtitle": "Saves readings when closed while on your local network.",
+  "backgroundSyncError": "Could not update background sync schedule.",
+  "apiGatewayReachable": "Gateway reachable.",
+  "apiInvalidConfig": "Invalid gateway IP address or port.",
+  "apiEmptyNodeId": "Node ID cannot be empty.",
+  "apiHttpError": "Gateway returned HTTP {statusCode}.",
+  "@apiHttpError": {
+    "placeholders": {
+      "statusCode": { "type": "int" }
+    }
+  },
+  "apiTimeout": "Connection timed out after {duration}.",
+  "@apiTimeout": {
+    "placeholders": {
+      "duration": { "type": "String" }
+    }
+  },
+  "apiUnreachable": "Could not reach gateway at {address}.",
+  "@apiUnreachable": {
+    "placeholders": {
+      "address": { "type": "String" }
+    }
+  },
+  "apiNetworkError": "Network error: {details}",
+  "@apiNetworkError": {
+    "placeholders": {
+      "details": { "type": "String" }
+    }
+  },
+  "apiInvalidFormat": "Invalid response format: {details}",
+  "@apiInvalidFormat": {
+    "placeholders": {
+      "details": { "type": "String" }
+    }
+  }
+}

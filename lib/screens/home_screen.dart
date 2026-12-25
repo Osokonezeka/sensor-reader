@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/api_error_localizer.dart';
+import '../l10n/app_localizations.dart';
 import '../models/gateway_config.dart';
 import '../models/node.dart';
 import '../services/api_client.dart';
@@ -206,11 +208,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (!mounted) {
         return;
       }
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('Could not save readings to local history: $error'),
+            content: Text(l10n.saveHistoryError(error.toString())),
           ),
         );
     }
@@ -264,13 +267,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _syncPolling();
   }
 
-  List<Widget> _buildContentItems() {
+  List<Widget> _buildContentItems(AppLocalizations l10n) {
     if (_gateways.isEmpty) {
       return <Widget>[
         _EmptyState(
           icon: Icons.router_outlined,
-          message: 'No gateways configured yet.',
-          actionLabel: 'Manage Gateways',
+          message: l10n.noGatewaysConfigured,
+          actionLabel: l10n.manageGateways,
           onAction: _openGatewaysScreen,
         ),
       ];
@@ -288,7 +291,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
           child: Text(
-            'Last updated: ${_formatClockTime(_lastUpdated!)}',
+            l10n.lastUpdated(_formatClockTime(_lastUpdated!)),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -303,9 +306,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _EmptyState(
           icon: Icons.sensors_off,
           message: _failedResults.isNotEmpty
-              ? 'No nodes could be loaded.'
-              : 'No nodes returned by your gateways yet.',
-          actionLabel: 'Retry',
+              ? l10n.noNodesLoaded
+              : l10n.noNodesReturned,
+          actionLabel: l10n.retry,
           onAction: _refresh,
         ),
       );
@@ -327,18 +330,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final items = _buildContentItems();
+    final l10n = AppLocalizations.of(context);
+    final items = _buildContentItems(l10n);
     final hasAnyData =
         _successfulResults.isNotEmpty || _failedResults.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sensor Reader'),
+        title: Text(l10n.appTitle),
         actions: <Widget>[
           IconButton(
             tooltip: _autoRefreshEnabled
-                ? 'Pause auto-refresh'
-                : 'Resume auto-refresh',
+                ? l10n.pauseAutoRefresh
+                : l10n.resumeAutoRefresh,
             icon: Icon(_autoRefreshEnabled ? Icons.pause : Icons.play_arrow),
             onPressed: _toggleAutoRefresh,
           ),
@@ -372,7 +376,15 @@ class _GatewayErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
+    final errorText = localizeApiError(
+      l10n: l10n,
+      errorCode: result.errorCode,
+      errorDetail: result.errorDetail,
+      statusCode: result.statusCode,
+      fallbackMessage: result.errorMessage,
+    );
 
     return Card(
       color: colorScheme.errorContainer,
@@ -388,14 +400,14 @@ class _GatewayErrorBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    '${result.gateway.name} • Offline',
+                    l10n.gatewayOffline(result.gateway.name),
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       color: colorScheme.onErrorContainer,
                     ),
                   ),
                   Text(
-                    result.errorMessage ?? 'Unable to reach gateway.',
+                    errorText,
                     style: TextStyle(color: colorScheme.onErrorContainer),
                   ),
                 ],
@@ -406,7 +418,7 @@ class _GatewayErrorBanner extends StatelessWidget {
                 foregroundColor: colorScheme.onErrorContainer,
               ),
               onPressed: onRetry,
-              child: const Text('Retry'),
+              child: Text(l10n.retry),
             ),
           ],
         ),

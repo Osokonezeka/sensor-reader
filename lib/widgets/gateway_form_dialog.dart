@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/api_error_localizer.dart';
+import '../l10n/app_localizations.dart';
 import '../models/gateway_config.dart';
 import '../services/api_client.dart';
 
@@ -90,32 +92,34 @@ class _GatewayFormDialogState extends State<GatewayFormDialog> {
     Navigator.of(context).pop(_buildCandidateConfig(id: id));
   }
 
-  String? _validateName(String? value) {
+  String? _validateName(AppLocalizations l10n, String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Enter a gateway name.';
+      return l10n.nameValidationError;
     }
     return null;
   }
 
-  String? _validateIp(String? value) {
+  String? _validateIp(AppLocalizations l10n, String? value) {
     if (value == null || !GatewayConfig.isValidIp(value.trim())) {
-      return 'Enter a valid IPv4 address.';
+      return l10n.ipValidationError;
     }
     return null;
   }
 
-  String? _validatePort(String? value) {
+  String? _validatePort(AppLocalizations l10n, String? value) {
     final parsed = int.tryParse(value?.trim() ?? '');
     if (parsed == null || !GatewayConfig.isValidPort(parsed)) {
-      return 'Enter a port between 1 and 65535.';
+      return l10n.portValidationError;
     }
     return null;
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return AlertDialog(
-      title: Text(_isEditing ? 'Edit Gateway' : 'Add Gateway'),
+      title: Text(_isEditing ? l10n.editGatewayTitle : l10n.addGatewayTitle),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -126,36 +130,36 @@ class _GatewayFormDialogState extends State<GatewayFormDialog> {
             children: <Widget>[
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  hintText: 'e.g. Home Gateway',
+                decoration: InputDecoration(
+                  labelText: l10n.nameLabel,
+                  hintText: l10n.nameHint,
                 ),
                 textInputAction: TextInputAction.next,
-                validator: _validateName,
+                validator: (value) => _validateName(l10n, value),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _ipController,
-                decoration: const InputDecoration(
-                  labelText: 'IP Address',
-                  hintText: 'e.g. 192.168.1.50',
+                decoration: InputDecoration(
+                  labelText: l10n.ipLabel,
+                  hintText: l10n.ipHint,
                 ),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
                 textInputAction: TextInputAction.next,
-                validator: _validateIp,
+                validator: (value) => _validateIp(l10n, value),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _portController,
-                decoration: const InputDecoration(
-                  labelText: 'Port',
+                decoration: InputDecoration(
+                  labelText: l10n.portLabel,
                   hintText: '80',
                 ),
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.done,
-                validator: _validatePort,
+                validator: (value) => _validatePort(l10n, value),
               ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
@@ -167,7 +171,9 @@ class _GatewayFormDialogState extends State<GatewayFormDialog> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.wifi_find),
-                label: Text(_isTesting ? 'Testing...' : 'Test Connection'),
+                label: Text(
+                  _isTesting ? l10n.testingConnection : l10n.testConnection,
+                ),
               ),
               if (_statusResult != null) ...<Widget>[
                 const SizedBox(height: 12),
@@ -180,11 +186,11 @@ class _GatewayFormDialogState extends State<GatewayFormDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: _save,
-          child: const Text('Save'),
+          child: Text(l10n.save),
         ),
       ],
     );
@@ -198,6 +204,7 @@ class _StatusFeedback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final color = result.isOnline
@@ -215,7 +222,7 @@ class _StatusFeedback extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            result.message,
+            localizeStatusResult(l10n, result),
             style: TextStyle(color: color),
           ),
         ),
