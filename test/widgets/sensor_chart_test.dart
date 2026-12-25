@@ -113,4 +113,63 @@ void main() {
       expect(find.text('22 °C'), findsWidgets);
     });
   });
+
+  group('buildChartSpots', () {
+    test('inserts nullSpot when consecutive readings exceed 30 minutes', () {
+      final base = DateTime.utc(2026, 12, 24, 12, 0);
+      final readings = <HistoricalReading>[
+        HistoricalReading(
+          gatewayId: 'gw-1',
+          nodeId: 'N1',
+          sensorId: 's1',
+          type: 106,
+          value: 20.0,
+          unit: '°C',
+          timestampMs: base.millisecondsSinceEpoch,
+        ),
+        HistoricalReading(
+          gatewayId: 'gw-1',
+          nodeId: 'N1',
+          sensorId: 's1',
+          type: 106,
+          value: 21.0,
+          unit: '°C',
+          timestampMs:
+              base.add(const Duration(minutes: 30)).millisecondsSinceEpoch,
+        ),
+        HistoricalReading(
+          gatewayId: 'gw-1',
+          nodeId: 'N1',
+          sensorId: 's1',
+          type: 106,
+          value: 22.0,
+          unit: '°C',
+          timestampMs:
+              base.add(const Duration(minutes: 61)).millisecondsSinceEpoch,
+        ),
+      ];
+
+      final spots = buildChartSpots(readings);
+
+      expect(spots, hasLength(4));
+      expect(spots[0].y, 20.0);
+      expect(spots[1].y, 21.0);
+      expect(spots[2], FlSpot.nullSpot);
+      expect(spots[3].y, 22.0);
+    });
+  });
+
+  group('computeNiceYBounds', () {
+    test('computes rounded bounds with padding', () {
+      final bounds = computeNiceYBounds(65.0, 66.01);
+      expect(bounds.minY, lessThan(65.0));
+      expect(bounds.maxY, greaterThan(66.01));
+      expect(bounds.interval, greaterThan(0));
+
+      final flat = computeNiceYBounds(20.0, 20.0);
+      expect(flat.minY, 18.0);
+      expect(flat.maxY, 22.0);
+      expect(flat.interval, 1.0);
+    });
+  });
 }

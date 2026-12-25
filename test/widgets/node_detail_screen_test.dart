@@ -237,6 +237,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Greenhouse'), findsOneWidget);
+    expect(find.text('RSSI'), findsNothing);
+
+    await tester.scrollUntilVisible(find.text('Technical details'), 200);
+    await tester.tap(find.text('Technical details'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Greenhouse'), findsNWidgets(2));
     expect(find.text('G0zwXV'), findsOneWidget);
 
@@ -257,6 +264,56 @@ void main() {
     expect(find.text('Garden'), findsNothing);
     expect(find.text('G0zwXV'), findsNWidgets(3));
     expect(storage.loadNodeAliases().containsKey('G0zwXV'), isFalse);
+  });
+
+  testWidgets('orders live readings, history, and collapsed technical details',
+      (tester) async {
+    const detailedNode = Node(
+      nodeId: 'U1',
+      ageS: 4,
+      seq: 7,
+      rssiDbm: -71.5,
+      updatedAt: 31041,
+      vbatV: 4.0,
+      snrDb: 12.0,
+      sensors: <String, List<SensorReading>>{
+        's1': <SensorReading>[
+          SensorReading(unit: '', type: 106, raw: 2150, value: 21.5),
+        ],
+      },
+    );
+    final history =
+        HistoryService(_RecordingHistoryStore(<HistoricalReading>[]));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: NodeDetailScreen(
+          gateway: gateway,
+          initialNode: detailedNode,
+          storageService: storage,
+          apiClient: apiClient,
+          historyService: history,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final liveY = tester.getTopLeft(find.text('21.5 °C')).dy;
+    final historyY = tester.getTopLeft(find.text('History')).dy;
+    final detailsY = tester.getTopLeft(find.text('Technical details')).dy;
+    expect(liveY, lessThan(historyY));
+    expect(historyY, lessThan(detailsY));
+
+    expect(find.text('8h 37m'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Technical details'), 200);
+    await tester.tap(find.text('Technical details'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('8h 37m'), findsOneWidget);
+    expect(find.text('-71.5 dBm'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
   });
 
   testWidgets('color-codes battery row for high, medium, and low voltage', (

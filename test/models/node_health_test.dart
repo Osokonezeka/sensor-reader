@@ -38,4 +38,16 @@ void main() {
       expect(classifySignalQuality(20.0), SignalQuality.excellent);
     });
   });
+
+  group('formatUptime', () {
+    test('formats seconds into human-readable uptime', () {
+      expect(formatUptime(-5), '0s');
+      expect(formatUptime(0), '0s');
+      expect(formatUptime(45), '45s');
+      expect(formatUptime(300), '5m');
+      expect(formatUptime(3600), '1h');
+      expect(formatUptime(31041), '8h 37m');
+      expect(formatUptime(90061), '1d 1h 1m');
+    });
+  });
 }

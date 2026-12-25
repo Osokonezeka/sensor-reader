@@ -218,6 +218,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get sensorsSection => 'Czujniki';
 
   @override
+  String get technicalDetailsSection => 'Szczegóły techniczne';
+
+  @override
   String sensorIdLabel(String sensorId) => 'ID czujnika: $sensorId';
 
   @override

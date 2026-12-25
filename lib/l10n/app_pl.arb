@@ -69,6 +69,7 @@
   "signalAcceptable": "Akceptowalny",
   "signalPoor": "Słaby",
   "sensorsSection": "Czujniki",
+  "technicalDetailsSection": "Szczegóły techniczne",
   "sensorIdLabel": "ID czujnika: {sensorId}",
   "sensorReadingLine": "{name} (typ {type}): {value} {unit} (surowy: {raw})",
   "noSensorsReported": "Ten węzeł nie zgłosił żadnych czujników.",

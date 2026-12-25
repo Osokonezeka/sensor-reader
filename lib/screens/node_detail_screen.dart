@@ -213,14 +213,6 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final batteryPct = _node.batteryPercent.round();
-    final batteryColor = batteryColorFor(
-      classifyBatteryLevel(_node.batteryPercent),
-      isDark: isDark,
-    );
-    final signalColor = signalColorFor(_node.signalQuality, isDark: isDark);
-    final signalLabel = _signalLabel(l10n, _node.signalQuality);
 
     return Scaffold(
       appBar: AppBar(
@@ -254,46 +246,15 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
                     ),
                   ),
                 ),
-              _InfoCard(
-                title: l10n.nodeAndGatewaySection,
-                rows: <_InfoRow>[
-                  _InfoRow(l10n.displayNameLabel, _displayName),
-                  _InfoRow(l10n.nodeIdLabel, _node.nodeId),
-                  _InfoRow(l10n.gatewayLabel, widget.gateway.name),
-                  _InfoRow(
-                    l10n.gatewayAddressLabel,
-                    '${widget.gateway.ip}:${widget.gateway.port}',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              _InfoCard(
-                title: l10n.telemetrySection,
-                rows: <_InfoRow>[
-                  _InfoRow(
-                    l10n.batteryLabel,
-                    '${_node.vbatV.toStringAsFixed(2)} V ($batteryPct%)',
-                    valueIcon: batteryIconFor(batteryPct),
-                    valueColor: batteryColor,
-                  ),
-                  _InfoRow(
-                    l10n.signalSnrLabel,
-                    '${_formatValue(_node.snrDb)} dB ($signalLabel)',
-                    valueColor: signalColor,
-                  ),
-                  _InfoRow(
-                    l10n.rssiLabel,
-                    '${_formatValue(_node.rssiDbm)} dBm',
-                  ),
-                  _InfoRow(l10n.lastRefreshLabel, l10n.ageSeconds(_node.ageS)),
-                  _InfoRow(l10n.sequenceLabel, '${_node.seq}'),
-                  _InfoRow(l10n.updatedAtLabel, '${_node.updatedAt}'),
-                ],
-              ),
-              const SizedBox(height: 8),
-              _SensorsCard(sensors: _node.sensors),
-              const SizedBox(height: 8),
+              _LiveSummaryCard(node: _node),
+              const SizedBox(height: 12),
               _buildHistorySection(l10n),
+              const SizedBox(height: 12),
+              _TechnicalDetailsCard(
+                displayName: _displayName,
+                gateway: widget.gateway,
+                node: _node,
+              ),
             ],
           ),
         ),
@@ -372,6 +333,85 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
       ],
     );
   }
+}
+
+class _LiveSummaryCard extends StatelessWidget {
+  final Node node;
+
+  const _LiveSummaryCard({required this.node});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final batteryPct = node.batteryPercent.round();
+    final batteryColor = batteryColorFor(
+      classifyBatteryLevel(node.batteryPercent),
+      isDark: isDark,
+    );
+    final signalColor = signalColorFor(node.signalQuality, isDark: isDark);
+    final signalLabel = _signalLabel(l10n, node.signalQuality);
+
+    final readings = <(String, SensorReading)>[];
+    node.sensors.forEach((sensorId, list) {
+      for (final reading in list) {
+        readings.add((sensorId, reading));
+      }
+    });
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            if (readings.isEmpty)
+              Text(
+                l10n.noSensorsReported,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final entry in readings)
+                    _LiveReadingTile(
+                      sensorId: entry.$1,
+                      reading: entry.$2,
+                    ),
+                ],
+              ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                _SummaryChip(
+                  icon: batteryIconFor(batteryPct),
+                  color: batteryColor,
+                  label: '${node.vbatV.toStringAsFixed(2)} V ($batteryPct%)',
+                ),
+                _SummaryChip(
+                  icon: Icons.signal_cellular_alt,
+                  color: signalColor,
+                  label: '${_formatValue(node.snrDb)} dB ($signalLabel)',
+                ),
+                _SummaryChip(
+                  icon: Icons.schedule,
+                  color: theme.colorScheme.onSurfaceVariant,
+                  label: l10n.ageSeconds(node.ageS),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   String _signalLabel(AppLocalizations l10n, SignalQuality quality) {
     switch (quality) {
@@ -385,119 +425,199 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
   }
 }
 
-class _InfoRow {
-  final String label;
-  final String value;
-  final IconData? valueIcon;
-  final Color? valueColor;
+class _LiveReadingTile extends StatelessWidget {
+  final String sensorId;
+  final SensorReading reading;
 
-  const _InfoRow(
-    this.label,
-    this.value, {
-    this.valueIcon,
-    this.valueColor,
-  });
-}
-
-class _InfoCard extends StatelessWidget {
-  final String title;
-  final List<_InfoRow> rows;
-
-  const _InfoCard({
-    required this.title,
-    required this.rows,
+  const _LiveReadingTile({
+    required this.sensorId,
+    required this.reading,
   });
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              title,
-              style: textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+    final theme = Theme.of(context);
+    final unit = reading.displayUnit;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                _readingIcon(unit),
+                size: 20,
+                color: theme.colorScheme.primary,
               ),
-            ),
-            const SizedBox(height: 8),
-            for (final row in rows)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        row.label,
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    if (row.valueIcon != null) ...<Widget>[
-                      Icon(
-                        row.valueIcon,
-                        size: 18,
-                        color: row.valueColor,
-                      ),
-                      const SizedBox(width: 4),
-                    ],
-                    Text(
-                      row.value,
-                      style: textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: row.valueColor,
-                      ),
-                    ),
-                  ],
+              const SizedBox(width: 6),
+              Text(
+                '${_formatValue(reading.value)}'
+                '${unit.isEmpty ? '' : ' $unit'}',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-          ],
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${reading.displayName} • $sensorId',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  IconData _readingIcon(String unit) {
+    switch (unit) {
+      case '°C':
+        return Icons.thermostat;
+      case '%RH':
+        return Icons.water_drop;
+      case 'hPa':
+        return Icons.speed;
+      default:
+        return Icons.sensors;
+    }
+  }
+}
+
+class _SummaryChip extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String label;
+
+  const _SummaryChip({
+    required this.icon,
+    required this.color,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outlineVariant,
         ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _SensorsCard extends StatelessWidget {
-  final Map<String, List<SensorReading>> sensors;
+class _TechnicalDetailsCard extends StatelessWidget {
+  final String displayName;
+  final GatewayConfig gateway;
+  final Node node;
 
-  const _SensorsCard({required this.sensors});
+  const _TechnicalDetailsCard({
+    required this.displayName,
+    required this.gateway,
+    required this.node,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final rows = <(String, String)>[
+      (l10n.displayNameLabel, displayName),
+      (l10n.nodeIdLabel, node.nodeId),
+      (l10n.gatewayLabel, gateway.name),
+      (l10n.gatewayAddressLabel, '${gateway.ip}:${gateway.port}'),
+      (l10n.rssiLabel, '${_formatValue(node.rssiDbm)} dBm'),
+      (l10n.sequenceLabel, '${node.seq}'),
+      (l10n.updatedAtLabel, formatUptime(node.updatedAt)),
+    ];
+
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              l10n.sensorsSection,
-              style: textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        initiallyExpanded: false,
+        title: Text(
+          l10n.technicalDetailsSection,
+          style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        children: <Widget>[
+          for (final row in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      row.$1,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    row.$2,
+                    style: textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            if (sensors.isEmpty)
-              Text(l10n.noSensorsReported)
-            else
-              for (final entry in sensors.entries) ...<Widget>[
-                Text(
+          if (node.sensors.isNotEmpty) ...<Widget>[
+            const Divider(height: 16),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                l10n.sensorsSection,
+                style: textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            for (final entry in node.sensors.entries) ...<Widget>[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
                   l10n.sensorIdLabel(entry.key),
-                  style: textTheme.labelLarge?.copyWith(
+                  style: textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 4),
-                for (final reading in entry.value)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+              ),
+              const SizedBox(height: 2),
+              for (final reading in entry.value)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
                     child: Text(
                       l10n.sensorReadingLine(
                         reading.displayName,
@@ -506,11 +626,13 @@ class _SensorsCard extends StatelessWidget {
                         reading.displayUnit,
                         reading.raw,
                       ),
+                      style: textTheme.bodySmall,
                     ),
                   ),
-              ],
+                ),
+            ],
           ],
-        ),
+        ],
       ),
     );
   }

@@ -216,6 +216,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sensorsSection => 'Sensors';
 
   @override
+  String get technicalDetailsSection => 'Technical details';
+
+  @override
   String sensorIdLabel(String sensorId) => 'Sensor ID: $sensorId';
 
   @override
