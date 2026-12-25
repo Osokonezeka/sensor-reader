@@ -8,6 +8,7 @@ import '../models/gateway_config.dart';
 import '../models/node.dart';
 import '../services/api_client.dart';
 import '../services/history_service.dart';
+import '../services/notification_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/node_card.dart';
 import 'gateways_screen.dart';
@@ -165,6 +166,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return;
       }
 
+      await _evaluateAlerts(results);
+      if (!mounted) {
+        return;
+      }
+
       final activeIds = gateways.map((gateway) => gateway.id).toSet();
       final fetchedAt = DateTime.now();
       var anySuccess = false;
@@ -221,6 +227,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             content: Text(l10n.saveHistoryError(error.toString())),
           ),
         );
+    }
+  }
+
+  Future<void> _evaluateAlerts(List<GatewayNodesResult> results) async {
+    final nodes = <Node>[
+      for (final result in results)
+        if (result.isSuccess) ...result.nodes.values,
+    ];
+    if (nodes.isEmpty) {
+      return;
+    }
+    try {
+      await evaluateAndNotifyNodes(
+        storageService: widget.storageService,
+        nodes: nodes,
+      );
+    } on Exception {
+      // Alert notifications are best-effort and must not break refresh.
     }
   }
 

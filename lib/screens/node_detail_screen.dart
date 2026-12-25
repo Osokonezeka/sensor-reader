@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/api_error_localizer.dart';
 import '../l10n/app_localizations.dart';
+import '../models/alert_rule.dart';
 import '../models/gateway_config.dart';
 import '../models/historical_reading.dart';
 import '../models/node.dart';
@@ -9,8 +10,10 @@ import '../models/node_health.dart';
 import '../models/sensor_reading.dart';
 import '../services/api_client.dart';
 import '../services/history_service.dart';
+import '../services/notification_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/health_colors.dart';
+import '../widgets/node_alerts_dialog.dart';
 import '../widgets/sensor_chart.dart';
 
 class NodeDetailScreen extends StatefulWidget {
@@ -36,6 +39,7 @@ class NodeDetailScreen extends StatefulWidget {
 class _NodeDetailScreenState extends State<NodeDetailScreen> {
   late Node _node;
   String? _alias;
+  bool _hasAlerts = false;
   String? _refreshError;
   int _selectedDays = supportedHistoryDays.first;
   Map<String, List<HistoricalReading>> _historyBySensor =
@@ -48,6 +52,7 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
     super.initState();
     _node = widget.initialNode;
     _alias = _loadAlias();
+    _hasAlerts = _loadHasAlerts();
     _loadHistory();
   }
 
@@ -57,11 +62,13 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
     if (oldWidget.initialNode.nodeId != widget.initialNode.nodeId) {
       _node = widget.initialNode;
       _alias = _loadAlias();
+      _hasAlerts = _loadHasAlerts();
       _loadHistory();
     } else if (oldWidget.initialNode != widget.initialNode) {
       _node = widget.initialNode;
     } else if (oldWidget.storageService != widget.storageService) {
       _alias = _loadAlias();
+      _hasAlerts = _loadHasAlerts();
     }
   }
 
@@ -69,6 +76,11 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
     final stored = widget.storageService.loadNodeAliases()[_node.nodeId];
     final trimmed = stored?.trim() ?? '';
     return trimmed.isNotEmpty ? trimmed : null;
+  }
+
+  bool _loadHasAlerts() {
+    final rule = widget.storageService.loadAlertRule(_node.nodeId);
+    return rule != null && !rule.isEmpty;
   }
 
   String _historyKey(String sensorId, int type) => '$sensorId::$type';
@@ -210,6 +222,42 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
     });
   }
 
+  Future<void> _editAlerts() async {
+    final initialRule = widget.storageService.loadAlertRule(_node.nodeId);
+    final updatedRule = await showDialog<NodeAlertRule>(
+      context: context,
+      builder: (_) => NodeAlertsDialog(
+        node: _node,
+        initialRule: initialRule,
+      ),
+    );
+    if (updatedRule == null) {
+      return;
+    }
+
+    await widget.storageService.saveAlertRule(updatedRule);
+    if (!updatedRule.isEmpty) {
+      try {
+        await NotificationService.initialize(requestPermissions: true);
+      } on Exception {
+        // Notification permission request is best-effort.
+      }
+    }
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _hasAlerts = !updatedRule.isEmpty;
+    });
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(l10n.alertsSaved)),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -218,6 +266,15 @@ class _NodeDetailScreenState extends State<NodeDetailScreen> {
       appBar: AppBar(
         title: Text(_displayName),
         actions: <Widget>[
+          IconButton(
+            tooltip: l10n.alertsTooltip,
+            icon: Icon(
+              _hasAlerts
+                  ? Icons.notifications_active
+                  : Icons.notifications_outlined,
+            ),
+            onPressed: _editAlerts,
+          ),
           IconButton(
             tooltip: l10n.editAliasTooltip,
             icon: const Icon(Icons.edit),

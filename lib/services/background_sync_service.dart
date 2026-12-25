@@ -4,8 +4,10 @@ import 'dart:ui';
 import 'package:flutter/widgets.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../models/node.dart';
 import 'api_client.dart';
 import 'history_service.dart';
+import 'notification_service.dart';
 import 'storage_service.dart';
 
 const String backgroundSyncUniqueName = 'sensor_reader_background_sync';
@@ -17,12 +19,14 @@ class BackgroundSyncResult {
   final int savedCount;
   final int failedCount;
   final String? firstError;
+  final List<Node> syncedNodes;
 
   const BackgroundSyncResult({
     required this.gatewayCount,
     required this.savedCount,
     required this.failedCount,
     this.firstError,
+    this.syncedNodes = const <Node>[],
   });
 
   bool get allFailed => gatewayCount > 0 && failedCount == gatewayCount;
@@ -58,10 +62,12 @@ Future<BackgroundSyncResult> syncAllGateways({
   var totalInserted = 0;
   var failedCount = 0;
   String? firstError;
+  final syncedNodes = <Node>[];
 
   for (final result in results) {
     if (result.isSuccess) {
       if (result.nodes.isNotEmpty) {
+        syncedNodes.addAll(result.nodes.values);
         totalInserted += await historyService.saveGatewayNodes(
           result.gateway.id,
           result.nodes.values,
@@ -79,6 +85,7 @@ Future<BackgroundSyncResult> syncAllGateways({
     savedCount: totalInserted,
     failedCount: failedCount,
     firstError: firstError,
+    syncedNodes: syncedNodes,
   );
 }
 
@@ -112,6 +119,19 @@ Future<bool> runBackgroundSync({DateTime? now}) async {
         ),
       );
       return false;
+    }
+
+    if (result.syncedNodes.isNotEmpty) {
+      try {
+        await NotificationService.initialize();
+        await evaluateAndNotifyNodes(
+          storageService: storageService,
+          nodes: result.syncedNodes,
+          now: now,
+        );
+      } on Exception {
+        // Alert notifications are best-effort and must not fail history sync.
+      }
     }
 
     await storageService.saveBackgroundSyncStatus(

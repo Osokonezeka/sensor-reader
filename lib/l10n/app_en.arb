@@ -208,6 +208,67 @@
     }
   },
   "batteryOptimizationNote": "Tip: On Android, disable battery optimization for Sensor Reader if background sync is delayed by the OS.",
+  "alertsTooltip": "Alerts",
+  "alertsTitle": "Node Alerts",
+  "lowBatteryThresholdLabel": "Low battery alert (%)",
+  "lowBatteryValidationError": "Enter a value between 1 and 100.",
+  "minThresholdLabel": "Min ({unit})",
+  "@minThresholdLabel": {
+    "placeholders": {
+      "unit": { "type": "String" }
+    }
+  },
+  "maxThresholdLabel": "Max ({unit})",
+  "@maxThresholdLabel": {
+    "placeholders": {
+      "unit": { "type": "String" }
+    }
+  },
+  "invalidNumberError": "Enter a valid number.",
+  "minGreaterThanMaxError": "Min must be less than or equal to Max.",
+  "clearAll": "Clear all",
+  "alertsSaved": "Alerts saved.",
+  "alertLowBatteryTitle": "Low battery: {node}",
+  "@alertLowBatteryTitle": {
+    "placeholders": {
+      "node": { "type": "String" }
+    }
+  },
+  "alertLowBatteryBody": "Battery is at {value}% (below {threshold}%).",
+  "@alertLowBatteryBody": {
+    "placeholders": {
+      "value": { "type": "String" },
+      "threshold": { "type": "String" }
+    }
+  },
+  "alertSensorLowTitle": "Low reading: {node} ({sensor})",
+  "@alertSensorLowTitle": {
+    "placeholders": {
+      "node": { "type": "String" },
+      "sensor": { "type": "String" }
+    }
+  },
+  "alertSensorLowBody": "Value {value} dropped below {threshold}.",
+  "@alertSensorLowBody": {
+    "placeholders": {
+      "value": { "type": "String" },
+      "threshold": { "type": "String" }
+    }
+  },
+  "alertSensorHighTitle": "High reading: {node} ({sensor})",
+  "@alertSensorHighTitle": {
+    "placeholders": {
+      "node": { "type": "String" },
+      "sensor": { "type": "String" }
+    }
+  },
+  "alertSensorHighBody": "Value {value} exceeded {threshold}.",
+  "@alertSensorHighBody": {
+    "placeholders": {
+      "value": { "type": "String" },
+      "threshold": { "type": "String" }
+    }
+  },
   "apiGatewayReachable": "Gateway reachable.",
   "apiInvalidConfig": "Invalid gateway IP address or port.",
   "apiEmptyNodeId": "Node ID cannot be empty.",
