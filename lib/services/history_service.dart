@@ -255,5 +255,22 @@ class HistoryService {
     );
   }
 
+  Future<List<HistoricalReading>> getRecentReadings({
+    required String nodeId,
+    required String sensorId,
+    required int type,
+    Duration window = const Duration(hours: 3),
+    DateTime? now,
+  }) async {
+    final referenceMs = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+    final sinceMs = referenceMs - window.inMilliseconds;
+    return _store.queryReadings(
+      nodeId: nodeId,
+      sensorId: sensorId,
+      type: type,
+      sinceMs: sinceMs,
+    );
+  }
+
   Future<void> close() => _store.close();
 }
