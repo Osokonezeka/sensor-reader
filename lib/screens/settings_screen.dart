@@ -94,6 +94,67 @@ class _SettingsScreenState extends State<SettingsScreen>
     }
   }
 
+  String _languageOptionLabel(AppLocalizations l10n, String code) {
+    switch (code) {
+      case 'en':
+        return '🇬🇧 ${l10n.languageEnglish}';
+      case 'pl':
+        return '🇵🇱 ${l10n.languagePolish}';
+      default:
+        return '🌐 ${l10n.languageSystem}';
+    }
+  }
+
+  Future<void> _showLanguageSheet(String selectedLocale) async {
+    final l10n = AppLocalizations.of(context);
+    const optionCodes = <String>[_systemLocaleValue, 'en', 'pl'];
+
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        final primary = Theme.of(sheetContext).colorScheme.primary;
+        return SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(
+                  l10n.languageSection,
+                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ),
+              for (final code in optionCodes)
+                ListTile(
+                  title: Text(_languageOptionLabel(l10n, code)),
+                  trailing: code == selectedLocale
+                      ? Icon(Icons.check, color: primary)
+                      : null,
+                  onTap: () => Navigator.of(sheetContext).pop(code),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (chosen == null) {
+      return;
+    }
+    widget.onLocaleChanged(
+      chosen == _systemLocaleValue ? null : Locale(chosen),
+    );
+  }
+
   String _formatSyncStatusText(AppLocalizations l10n) {
     final status = _lastSyncStatus;
     if (status == null) {
@@ -187,51 +248,32 @@ class _SettingsScreenState extends State<SettingsScreen>
               ),
             ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              key: ValueKey<String>(selectedLocale),
-              initialValue: selectedLocale,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 12,
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _showLanguageSheet(selectedLocale),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: theme.colorScheme.outlineVariant),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        _languageOptionLabel(l10n, selectedLocale),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyLarge,
+                      ),
+                    ),
+                    Icon(Icons.arrow_drop_down, color: mutedColor),
+                  ],
                 ),
               ),
-              items: <DropdownMenuItem<String>>[
-                DropdownMenuItem<String>(
-                  value: _systemLocaleValue,
-                  child: Text(
-                    '🌐 ${l10n.languageSystem}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                DropdownMenuItem<String>(
-                  value: 'en',
-                  child: Text(
-                    '🇬🇧 ${l10n.languageEnglish}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                DropdownMenuItem<String>(
-                  value: 'pl',
-                  child: Text(
-                    '🇵🇱 ${l10n.languagePolish}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-              onChanged: (code) {
-                if (code == null) {
-                  return;
-                }
-                widget.onLocaleChanged(
-                  code == _systemLocaleValue ? null : Locale(code),
-                );
-              },
             ),
             const SizedBox(height: 24),
             Text(

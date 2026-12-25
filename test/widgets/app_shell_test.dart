@@ -111,24 +111,32 @@ void main() {
     );
     expect(appearanceButton.showSelectedIcon, isFalse);
 
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.text('🌐 System default'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('🇵🇱 Polski').last);
+    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.text('🇬🇧 English'), findsOneWidget);
+    expect(find.text('🇵🇱 Polski'), findsOneWidget);
+
+    await tester.tap(find.text('🇵🇱 Polski'));
     await tester.pumpAndSettle();
     expect(find.text('Wygląd'), findsOneWidget);
     expect(find.text('Język'), findsOneWidget);
     expect(find.text('Główna'), findsOneWidget);
     expect(find.text('Bramki'), findsOneWidget);
     expect(find.text('Ustawienia'), findsWidgets);
+    expect(find.byIcon(Icons.check), findsNothing);
     expect(storage.loadLocale(), const Locale('pl'));
 
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.text('🇵🇱 Polski'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('🇬🇧 English').last);
+    expect(find.text('🌐 Systemowy'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget);
+    await tester.tap(find.text('🇬🇧 English'));
     await tester.pumpAndSettle();
     expect(find.text('Appearance'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Gateways'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsNothing);
     expect(storage.loadLocale(), const Locale('en'));
   });
 
