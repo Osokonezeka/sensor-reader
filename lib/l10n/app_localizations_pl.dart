@@ -99,6 +99,45 @@ class AppLocalizationsPl extends AppLocalizations {
   String get addGatewayTooltip => 'Dodaj bramkę';
 
   @override
+  String get scanNetworkTooltip => 'Skanuj sieć';
+
+  @override
+  String get scanNetworkTitle => 'Skanuj sieć lokalną';
+
+  @override
+  String get scanDetecting => 'Wykrywanie lokalnej sieci Wi-Fi...';
+
+  @override
+  String scanProgress(String subnet, int scanned, int total) =>
+      'Skanowanie $subnet.x ($scanned/$total)...';
+
+  @override
+  String get scanNoWifi =>
+      'Nie wykryto lokalnej sieci Wi-Fi. Połącz się z Wi-Fi i spróbuj ponownie.';
+
+  @override
+  String get scanNoGatewaysFound => 'Nie znaleziono bramek w tej sieci.';
+
+  @override
+  String get scanCancelled => 'Skanowanie anulowane.';
+
+  @override
+  String scanComplete(int count) =>
+      'Skanowanie zakończone (znaleziono: $count).';
+
+  @override
+  String get rescan => 'Skanuj ponownie';
+
+  @override
+  String get close => 'Zamknij';
+
+  @override
+  String get add => 'Dodaj';
+
+  @override
+  String get alreadySaved => 'Zapisana';
+
+  @override
   String get deleteGatewayTitle => 'Usuń bramkę';
 
   @override

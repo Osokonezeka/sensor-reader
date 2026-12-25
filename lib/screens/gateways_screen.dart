@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../models/gateway_config.dart';
 import '../services/api_client.dart';
+import '../services/network_scanner.dart';
 import '../services/storage_service.dart';
 import '../widgets/gateway_form_dialog.dart';
+import '../widgets/network_scan_dialog.dart';
 
 class GatewaysScreen extends StatefulWidget {
   final StorageService storageService;
@@ -45,11 +47,17 @@ class _GatewaysScreenState extends State<GatewaysScreen> {
     _gateways = widget.storageService.loadGateways();
   }
 
-  Future<void> _openGatewayForm({GatewayConfig? existing}) async {
+  Future<void> _openGatewayForm({
+    GatewayConfig? existing,
+    String? initialIp,
+    int? initialPort,
+  }) async {
     final result = await showDialog<GatewayConfig>(
       context: context,
       builder: (_) => GatewayFormDialog(
         initialGateway: existing,
+        initialIp: initialIp,
+        initialPort: initialPort,
         apiClient: _apiClient,
       ),
     );
@@ -69,6 +77,22 @@ class _GatewaysScreenState extends State<GatewaysScreen> {
         : l10n.gatewayUpdated(result.name);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> _openNetworkScanner() async {
+    final discovered = await showDialog<DiscoveredGateway>(
+      context: context,
+      builder: (_) => NetworkScanDialog(
+        existingGateways: _gateways,
+      ),
+    );
+    if (discovered == null || !mounted) {
+      return;
+    }
+    await _openGatewayForm(
+      initialIp: discovered.ip,
+      initialPort: discovered.port,
     );
   }
 
@@ -113,6 +137,13 @@ class _GatewaysScreenState extends State<GatewaysScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.gatewaysTitle),
+        actions: <Widget>[
+          IconButton(
+            tooltip: l10n.scanNetworkTooltip,
+            icon: const Icon(Icons.wifi_find),
+            onPressed: _openNetworkScanner,
+          ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -120,9 +151,20 @@ class _GatewaysScreenState extends State<GatewaysScreen> {
             ? Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text(
-                    l10n.noGatewaysAdded,
-                    textAlign: TextAlign.center,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        l10n.noGatewaysAdded,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.tonalIcon(
+                        onPressed: _openNetworkScanner,
+                        icon: const Icon(Icons.wifi_find),
+                        label: Text(l10n.scanNetworkTooltip),
+                      ),
+                    ],
                   ),
                 ),
               )

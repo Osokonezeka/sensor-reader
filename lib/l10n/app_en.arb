@@ -76,6 +76,30 @@
   "editGatewayTooltip": "Edit gateway",
   "deleteGatewayTooltip": "Delete gateway",
   "addGatewayTooltip": "Add gateway",
+  "scanNetworkTooltip": "Scan network",
+  "scanNetworkTitle": "Scan local network",
+  "scanDetecting": "Detecting local Wi-Fi network...",
+  "scanProgress": "Scanning {subnet}.x ({scanned}/{total})...",
+  "@scanProgress": {
+    "placeholders": {
+      "subnet": { "type": "String" },
+      "scanned": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "scanNoWifi": "No local Wi-Fi network detected. Connect to Wi-Fi and try again.",
+  "scanNoGatewaysFound": "No gateways found on this network.",
+  "scanCancelled": "Scan cancelled.",
+  "scanComplete": "Scan complete ({count} found).",
+  "@scanComplete": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "rescan": "Scan again",
+  "close": "Close",
+  "add": "Add",
+  "alreadySaved": "Saved",
   "deleteGatewayTitle": "Delete Gateway",
   "deleteGatewayConfirm": "Delete \"{name}\" ({ip})?",
   "@deleteGatewayConfirm": {
