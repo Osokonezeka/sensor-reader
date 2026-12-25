@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/background_sync_service.dart';
+import '../services/battery_settings_service.dart';
 import '../services/storage_service.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -91,6 +92,19 @@ class _SettingsScreenState extends State<SettingsScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.backgroundSyncError)),
       );
+    }
+  }
+
+  Future<void> _openBatterySettings() async {
+    final opened =
+        await BatterySettingsService.openBatteryOptimizationSettings();
+    if (!opened && mounted) {
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(l10n.openBatterySettingsError)),
+        );
     }
   }
 
@@ -336,6 +350,21 @@ class _SettingsScreenState extends State<SettingsScreen>
               l10n.batteryOptimizationNote,
               style: textTheme.bodySmall?.copyWith(color: mutedColor),
             ),
+            if (theme.platform == TargetPlatform.android)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 0,
+                      vertical: 4,
+                    ),
+                  ),
+                  onPressed: _openBatterySettings,
+                  icon: const Icon(Icons.battery_saver_outlined, size: 18),
+                  label: Text(l10n.openBatterySettings),
+                ),
+              ),
           ],
         ),
       ),

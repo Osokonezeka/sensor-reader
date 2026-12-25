@@ -159,6 +159,8 @@ abstract class AppLocalizations {
   String lastBackgroundSyncOk(String time, int count);
   String lastBackgroundSyncFailed(String time, String error);
   String get batteryOptimizationNote;
+  String get openBatterySettings;
+  String get openBatterySettingsError;
   String get alertsTooltip;
   String get alertsTitle;
   String get lowBatteryThresholdLabel;

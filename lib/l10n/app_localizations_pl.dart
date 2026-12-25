@@ -388,6 +388,13 @@ class AppLocalizationsPl extends AppLocalizations {
       'Reader, jeśli system opóźnia synchronizację w tle.';
 
   @override
+  String get openBatterySettings => 'Otwórz ustawienia baterii';
+
+  @override
+  String get openBatterySettingsError =>
+      'Nie udało się otworzyć ustawień baterii.';
+
+  @override
   String get alertsTooltip => 'Alerty';
 
   @override

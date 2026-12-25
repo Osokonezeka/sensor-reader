@@ -384,6 +384,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'background sync is delayed by the OS.';
 
   @override
+  String get openBatterySettings => 'Open battery settings';
+
+  @override
+  String get openBatterySettingsError => 'Could not open battery settings.';
+
+  @override
   String get alertsTooltip => 'Alerts';
 
   @override
