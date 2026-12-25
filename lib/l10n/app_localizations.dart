@@ -64,6 +64,18 @@ abstract class AppLocalizations {
   String get editGatewayTooltip;
   String get deleteGatewayTooltip;
   String get addGatewayTooltip;
+  String get scanNetworkTooltip;
+  String get scanNetworkTitle;
+  String get scanDetecting;
+  String scanProgress(String subnet, int scanned, int total);
+  String get scanNoWifi;
+  String get scanNoGatewaysFound;
+  String get scanCancelled;
+  String scanComplete(int count);
+  String get rescan;
+  String get close;
+  String get add;
+  String get alreadySaved;
   String get deleteGatewayTitle;
   String deleteGatewayConfirm(String name, String ip);
   String get cancel;

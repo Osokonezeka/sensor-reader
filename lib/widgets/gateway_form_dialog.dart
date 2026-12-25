@@ -7,11 +7,15 @@ import '../services/api_client.dart';
 
 class GatewayFormDialog extends StatefulWidget {
   final GatewayConfig? initialGateway;
+  final String? initialIp;
+  final int? initialPort;
   final ApiClient apiClient;
 
   const GatewayFormDialog({
     super.key,
     this.initialGateway,
+    this.initialIp,
+    this.initialPort,
     required this.apiClient,
   });
 
@@ -35,9 +39,12 @@ class _GatewayFormDialogState extends State<GatewayFormDialog> {
     super.initState();
     final initial = widget.initialGateway;
     _nameController = TextEditingController(text: initial?.name ?? '');
-    _ipController = TextEditingController(text: initial?.ip ?? '');
+    _ipController = TextEditingController(
+      text: initial?.ip ?? widget.initialIp ?? '',
+    );
     _portController = TextEditingController(
-      text: (initial?.port ?? GatewayConfig.defaultPort).toString(),
+      text: (initial?.port ?? widget.initialPort ?? GatewayConfig.defaultPort)
+          .toString(),
     );
   }
 

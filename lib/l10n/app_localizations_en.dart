@@ -98,6 +98,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addGatewayTooltip => 'Add gateway';
 
   @override
+  String get scanNetworkTooltip => 'Scan network';
+
+  @override
+  String get scanNetworkTitle => 'Scan local network';
+
+  @override
+  String get scanDetecting => 'Detecting local Wi-Fi network...';
+
+  @override
+  String scanProgress(String subnet, int scanned, int total) =>
+      'Scanning $subnet.x ($scanned/$total)...';
+
+  @override
+  String get scanNoWifi =>
+      'No local Wi-Fi network detected. Connect to Wi-Fi and try again.';
+
+  @override
+  String get scanNoGatewaysFound => 'No gateways found on this network.';
+
+  @override
+  String get scanCancelled => 'Scan cancelled.';
+
+  @override
+  String scanComplete(int count) => 'Scan complete ($count found).';
+
+  @override
+  String get rescan => 'Scan again';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get add => 'Add';
+
+  @override
+  String get alreadySaved => 'Saved';
+
+  @override
   String get deleteGatewayTitle => 'Delete Gateway';
 
   @override
