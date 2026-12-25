@@ -39,11 +39,13 @@ class SensorThreshold {
 class NodeAlertRule {
   final String nodeId;
   final double? lowBatteryPercent;
+  final int? inactivityMinutes;
   final Map<String, SensorThreshold> sensors;
 
   const NodeAlertRule({
     required this.nodeId,
     this.lowBatteryPercent,
+    this.inactivityMinutes,
     this.sensors = const <String, SensorThreshold>{},
   });
 
@@ -51,6 +53,7 @@ class NodeAlertRule {
 
   bool get isEmpty =>
       lowBatteryPercent == null &&
+      inactivityMinutes == null &&
       sensors.values.every((threshold) => threshold.isEmpty);
 
   Map<String, dynamic> toJson() {
@@ -63,6 +66,7 @@ class NodeAlertRule {
     return <String, dynamic>{
       'node_id': nodeId,
       if (lowBatteryPercent != null) 'low_battery_percent': lowBatteryPercent,
+      if (inactivityMinutes != null) 'inactivity_minutes': inactivityMinutes,
       'sensors': encodedSensors,
     };
   }
@@ -76,6 +80,12 @@ class NodeAlertRule {
     if (rawBattery != null && rawBattery is! num) {
       throw const FormatException(
         'Alert rule "low_battery_percent" must be a number.',
+      );
+    }
+    final rawInactivity = json['inactivity_minutes'];
+    if (rawInactivity != null && rawInactivity is! num) {
+      throw const FormatException(
+        'Alert rule "inactivity_minutes" must be a number.',
       );
     }
     final rawSensors = json['sensors'];
@@ -93,6 +103,7 @@ class NodeAlertRule {
     return NodeAlertRule(
       nodeId: nodeId,
       lowBatteryPercent: rawBattery is num ? rawBattery.toDouble() : null,
+      inactivityMinutes: rawInactivity is num ? rawInactivity.toInt() : null,
       sensors: sensors,
     );
   }
@@ -100,6 +111,7 @@ class NodeAlertRule {
 
 enum AlertKind {
   lowBattery,
+  inactivity,
   sensorBelowMin,
   sensorAboveMax,
 }
@@ -157,6 +169,25 @@ List<TriggeredAlert> evaluateNodeAlerts({
           nodeDisplayName: nodeDisplayName,
           actualValue: node.batteryPercent,
           thresholdValue: batteryThreshold,
+        ),
+      );
+    }
+  }
+
+  final inactivityMinutes = rule.inactivityMinutes;
+  if (inactivityMinutes != null &&
+      inactivityMinutes > 0 &&
+      node.ageS > inactivityMinutes * 60) {
+    final key = '${node.nodeId}::inactivity';
+    if (!isCoolingDown(key)) {
+      triggered.add(
+        TriggeredAlert(
+          key: key,
+          kind: AlertKind.inactivity,
+          nodeId: node.nodeId,
+          nodeDisplayName: nodeDisplayName,
+          actualValue: node.ageS / 60.0,
+          thresholdValue: inactivityMinutes.toDouble(),
         ),
       );
     }

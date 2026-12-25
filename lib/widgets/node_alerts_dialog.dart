@@ -34,10 +34,13 @@ class NodeAlertsDialog extends StatefulWidget {
 class _NodeAlertsDialogState extends State<NodeAlertsDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _batteryController;
+  late final TextEditingController _inactivityController;
   late final List<_SensorEntry> _sensorEntries;
   late final Map<String, TextEditingController> _minControllers;
   late final Map<String, TextEditingController> _maxControllers;
   final Map<String, String> _rangeErrors = <String, String>{};
+
+  static const List<int> _inactivityPresets = <int>[15, 30, 60];
 
   @override
   void initState() {
@@ -45,6 +48,9 @@ class _NodeAlertsDialogState extends State<NodeAlertsDialog> {
     final initialRule = widget.initialRule;
     _batteryController = TextEditingController(
       text: _formatInitial(initialRule?.lowBatteryPercent),
+    );
+    _inactivityController = TextEditingController(
+      text: initialRule?.inactivityMinutes?.toString() ?? '',
     );
 
     final seen = <String>{};
@@ -79,6 +85,7 @@ class _NodeAlertsDialogState extends State<NodeAlertsDialog> {
   @override
   void dispose() {
     _batteryController.dispose();
+    _inactivityController.dispose();
     for (final controller in _minControllers.values) {
       controller.dispose();
     }
@@ -108,6 +115,29 @@ class _NodeAlertsDialogState extends State<NodeAlertsDialog> {
     final parsed = _parseOptionalNumber(trimmed);
     if (parsed == null || parsed < 1 || parsed > 100) {
       return l10n.lowBatteryValidationError;
+    }
+    return null;
+  }
+
+  int? _parseOptionalPositiveInt(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      return null;
+    }
+    final parsed = int.tryParse(trimmed);
+    if (parsed == null || parsed <= 0) {
+      return null;
+    }
+    return parsed;
+  }
+
+  String? _validateInactivity(String? value, AppLocalizations l10n) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return null;
+    }
+    if (_parseOptionalPositiveInt(trimmed) == null) {
+      return l10n.inactivityValidationError;
     }
     return null;
   }
@@ -154,6 +184,7 @@ class _NodeAlertsDialogState extends State<NodeAlertsDialog> {
     final rule = NodeAlertRule(
       nodeId: widget.node.nodeId,
       lowBatteryPercent: _parseOptionalNumber(_batteryController.text),
+      inactivityMinutes: _parseOptionalPositiveInt(_inactivityController.text),
       sensors: sensors,
     );
     Navigator.of(context).pop(rule);
@@ -191,6 +222,35 @@ class _NodeAlertsDialogState extends State<NodeAlertsDialog> {
                     prefixIcon: const Icon(Icons.battery_alert_outlined),
                   ),
                   validator: (value) => _validateBattery(value, l10n),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _inactivityController,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: l10n.inactivityThresholdLabel,
+                    prefixIcon: const Icon(Icons.timer_off_outlined),
+                  ),
+                  validator: (value) => _validateInactivity(value, l10n),
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: _inactivityPresets.map((minutes) {
+                    final selected =
+                        _inactivityController.text.trim() == '$minutes';
+                    return ChoiceChip(
+                      label: Text('${minutes}m'),
+                      selected: selected,
+                      onSelected: (isSelected) {
+                        setState(() {
+                          _inactivityController.text =
+                              isSelected ? '$minutes' : '';
+                        });
+                      },
+                    );
+                  }).toList(),
                 ),
                 for (final entry in _sensorEntries) ...<Widget>[
                   const SizedBox(height: 16),

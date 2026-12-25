@@ -6,13 +6,14 @@ import 'package:sensor_reader/models/sensor_reading.dart';
 
 Node _buildNode({
   String nodeId = 'N1',
+  int ageS = 2,
   double vbatV = 4.0,
   double temp = 50.0,
   double humidity = 45.0,
 }) {
   return Node(
     nodeId: nodeId,
-    ageS: 2,
+    ageS: ageS,
     seq: 10,
     rssiDbm: -70,
     updatedAt: 1000,
@@ -35,6 +36,7 @@ void main() {
       final rule = NodeAlertRule(
         nodeId: 'N1',
         lowBatteryPercent: 25,
+        inactivityMinutes: 30,
         sensors: <String, SensorThreshold>{
           tempKey: const SensorThreshold(min: 40, max: 80),
           humKey: const SensorThreshold(),
@@ -46,9 +48,15 @@ void main() {
       final decoded = NodeAlertRule.fromJson(rule.toJson());
       expect(decoded.nodeId, 'N1');
       expect(decoded.lowBatteryPercent, 25);
+      expect(decoded.inactivityMinutes, 30);
       expect(decoded.sensors.keys, <String>[tempKey]);
       expect(decoded.sensors[tempKey]!.min, 40);
       expect(decoded.sensors[tempKey]!.max, 80);
+    });
+
+    test('is not empty when only inactivityMinutes is configured', () {
+      const rule = NodeAlertRule(nodeId: 'N1', inactivityMinutes: 15);
+      expect(rule.isEmpty, isFalse);
     });
 
     test('reports isEmpty when no battery or sensor thresholds are set', () {
@@ -202,6 +210,64 @@ void main() {
       );
       expect(maxAlerts, hasLength(1));
       expect(maxAlerts.first.kind, AlertKind.sensorAboveMax);
+    });
+
+    test('triggers inactivity alert strictly above threshold with cooldown',
+        () {
+      const inactivityRule = NodeAlertRule(
+        nodeId: 'N1',
+        inactivityMinutes: 15,
+      );
+
+      // Exactly 15 minutes (900 s) -> does not trigger.
+      final atLimit = evaluateNodeAlerts(
+        node: _buildNode(ageS: 900),
+        rule: inactivityRule,
+        nodeDisplayName: 'Garage',
+        lastAlertTimestampsMs: const <String, int>{},
+        now: baseTime,
+      );
+      expect(atLimit, isEmpty);
+
+      // 15m 1s (901 s) -> triggers.
+      final triggered = evaluateNodeAlerts(
+        node: _buildNode(ageS: 901),
+        rule: inactivityRule,
+        nodeDisplayName: 'Garage',
+        lastAlertTimestampsMs: const <String, int>{},
+        now: baseTime,
+      );
+      expect(triggered, hasLength(1));
+      expect(triggered.first.kind, AlertKind.inactivity);
+      expect(triggered.first.key, 'N1::inactivity');
+      expect(triggered.first.thresholdValue, 15);
+
+      // Suppressed during 30-minute cooldown.
+      final cooldowns = <String, int>{
+        triggered.first.key: baseTime.millisecondsSinceEpoch,
+      };
+      expect(
+        evaluateNodeAlerts(
+          node: _buildNode(ageS: 1800),
+          rule: inactivityRule,
+          nodeDisplayName: 'Garage',
+          lastAlertTimestampsMs: cooldowns,
+          now: baseTime.add(const Duration(minutes: 20)),
+        ),
+        isEmpty,
+      );
+
+      // Fires again after cooldown elapses.
+      expect(
+        evaluateNodeAlerts(
+          node: _buildNode(ageS: 1800),
+          rule: inactivityRule,
+          nodeDisplayName: 'Garage',
+          lastAlertTimestampsMs: cooldowns,
+          now: baseTime.add(const Duration(minutes: 30)),
+        ),
+        hasLength(1),
+      );
     });
   });
 }

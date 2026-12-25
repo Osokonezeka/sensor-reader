@@ -402,6 +402,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lowBatteryValidationError => 'Enter a value between 1 and 100.';
 
   @override
+  String get inactivityThresholdLabel => 'Inactivity alert (min)';
+
+  @override
+  String get inactivityValidationError =>
+      'Enter a whole number greater than 0.';
+
+  @override
+  String alertInactivityTitle(String node) => 'No data: $node';
+
+  @override
+  String alertInactivityBody(String actual, String threshold) =>
+      'No fresh reading for $actual min (limit: $threshold min).';
+
+  @override
   String minThresholdLabel(String unit) => 'Min ($unit)';
 
   @override

@@ -9,10 +9,10 @@ import 'package:sensor_reader/models/sensor_reading.dart';
 import 'package:sensor_reader/services/notification_service.dart';
 import 'package:sensor_reader/services/storage_service.dart';
 
-Node _node({required double temp, required double vbatV}) {
+Node _node({required double temp, required double vbatV, int ageS = 2}) {
   return Node(
     nodeId: 'N1',
-    ageS: 2,
+    ageS: ageS,
     seq: 1,
     rssiDbm: -65,
     updatedAt: 500,
@@ -108,5 +108,41 @@ void main() {
     expect(sent.single.$1, contains('Boiler'));
     expect(sent.single.$2, contains('poniżej'));
     expect(sent.single.$2, contains('32'));
+  });
+
+  test('formats inactivity alerts in English and Polish', () async {
+    await storage.saveAlertRule(
+      const NodeAlertRule(nodeId: 'N1', inactivityMinutes: 30),
+    );
+    final sent = <(String, String)>[];
+
+    await storage.saveLocale(const Locale('en'));
+    final enCount = await evaluateAndNotifyNodes(
+      storageService: storage,
+      nodes: <Node>[_node(temp: 50, vbatV: 4.0, ageS: 2700)],
+      now: DateTime.utc(2026, 1, 1, 10, 0),
+      onNotify: (alert, title, body) async {
+        sent.add((title, body));
+      },
+    );
+    expect(enCount, 1);
+    expect(sent.single.$1, 'No data: Boiler');
+    expect(sent.single.$2, contains('45 min'));
+    expect(sent.single.$2, contains('30 min'));
+
+    sent.clear();
+    await storage.saveLocale(const Locale('pl'));
+    final plCount = await evaluateAndNotifyNodes(
+      storageService: storage,
+      nodes: <Node>[_node(temp: 50, vbatV: 4.0, ageS: 2700)],
+      now: DateTime.utc(2026, 1, 1, 10, 31),
+      onNotify: (alert, title, body) async {
+        sent.add((title, body));
+      },
+    );
+    expect(plCount, 1);
+    expect(sent.single.$1, 'Brak danych: Boiler');
+    expect(sent.single.$2, contains('45 min'));
+    expect(sent.single.$2, contains('30 min'));
   });
 }

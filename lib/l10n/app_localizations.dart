@@ -165,6 +165,10 @@ abstract class AppLocalizations {
   String get alertsTitle;
   String get lowBatteryThresholdLabel;
   String get lowBatteryValidationError;
+  String get inactivityThresholdLabel;
+  String get inactivityValidationError;
+  String alertInactivityTitle(String node);
+  String alertInactivityBody(String actual, String threshold);
   String minThresholdLabel(String unit);
   String maxThresholdLabel(String unit);
   String get invalidNumberError;
