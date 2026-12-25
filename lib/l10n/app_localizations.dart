@@ -161,6 +161,18 @@ abstract class AppLocalizations {
   String get batteryOptimizationNote;
   String get openBatterySettings;
   String get openBatterySettingsError;
+  String get dataAndStorageSection;
+  String historyDatabaseStats(String size, int count);
+  String get retentionPolicyLabel;
+  String get retentionUnlimited;
+  String retentionDaysOption(int days);
+  String get clearHistory;
+  String get clearHistoryTitle;
+  String get clearAllNodes;
+  String get clearAllHistoryConfirm;
+  String clearNodeHistoryConfirm(String node);
+  String historyCleared(int count);
+  String get historyStorageUnavailable;
   String get alertsTooltip;
   String get alertsTitle;
   String get lowBatteryThresholdLabel;

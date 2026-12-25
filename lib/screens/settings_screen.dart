@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/background_sync_service.dart';
 import '../services/battery_settings_service.dart';
+import '../services/history_service.dart';
 import '../services/storage_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   final StorageService storageService;
+  final HistoryService? historyService;
   final ThemeMode themeMode;
   final bool autoRefreshEnabled;
   final int refreshIntervalSeconds;
@@ -19,6 +21,7 @@ class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.storageService,
+    this.historyService,
     required this.themeMode,
     this.autoRefreshEnabled = true,
     required this.refreshIntervalSeconds,
@@ -38,14 +41,20 @@ class _SettingsScreenState extends State<SettingsScreen>
   static const String _systemLocaleValue = 'system';
 
   late bool _backgroundSyncEnabled;
+  late int _retentionDays;
   BackgroundSyncStatus? _lastSyncStatus;
+  int _dbSizeBytes = 0;
+  int _readingCount = 0;
+  bool _loadedHistoryStats = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _backgroundSyncEnabled = widget.storageService.isBackgroundSyncEnabled();
+    _retentionDays = widget.storageService.loadRetentionDays();
     _lastSyncStatus = widget.storageService.loadBackgroundSyncStatus();
+    _loadHistoryStats();
   }
 
   @override
@@ -69,6 +78,188 @@ class _SettingsScreenState extends State<SettingsScreen>
     setState(() {
       _lastSyncStatus = widget.storageService.loadBackgroundSyncStatus();
     });
+    await _loadHistoryStats();
+  }
+
+  Future<void> _loadHistoryStats() async {
+    final historyService = widget.historyService;
+    if (historyService == null) {
+      return;
+    }
+    try {
+      final sizeBytes = await historyService.getDatabaseSizeBytes();
+      final count = await historyService.countReadings();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _dbSizeBytes = sizeBytes;
+        _readingCount = count;
+        _loadedHistoryStats = true;
+      });
+    } on Exception {
+      // Ignore stats error on Settings screen.
+    }
+  }
+
+  String _retentionLabel(AppLocalizations l10n, int days) {
+    if (days <= 0) {
+      return l10n.retentionUnlimited;
+    }
+    return l10n.retentionDaysOption(days);
+  }
+
+  Future<void> _showRetentionSheet() async {
+    final l10n = AppLocalizations.of(context);
+    final chosen = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        final primary = Theme.of(sheetContext).colorScheme.primary;
+        return SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(
+                  l10n.retentionPolicyLabel,
+                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ),
+              for (final days in StorageService.supportedRetentionDays)
+                ListTile(
+                  title: Text(_retentionLabel(l10n, days)),
+                  trailing: days == _retentionDays
+                      ? Icon(Icons.check, color: primary)
+                      : null,
+                  onTap: () => Navigator.of(sheetContext).pop(days),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+    if (chosen == null) {
+      return;
+    }
+    setState(() {
+      _retentionDays = chosen;
+    });
+    await widget.storageService.saveRetentionDays(chosen);
+  }
+
+  Future<void> _showClearHistoryDialog() async {
+    final historyService = widget.historyService;
+    if (historyService == null) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final aliases = widget.storageService.loadNodeAliases();
+    final nodeIds = await historyService.listNodeIds();
+    if (!mounted) {
+      return;
+    }
+
+    const allNodesToken = '__ALL__';
+    final selectedTarget = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(l10n.clearHistoryTitle),
+        children: <Widget>[
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(dialogContext).pop(allNodesToken),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  Icons.delete_sweep_outlined,
+                  color: Theme.of(dialogContext).colorScheme.error,
+                ),
+                const SizedBox(width: 12),
+                Text(l10n.clearAllNodes),
+              ],
+            ),
+          ),
+          for (final nodeId in nodeIds)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop(nodeId),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.sensors),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      aliases[nodeId]?.trim().isNotEmpty == true
+                          ? '${aliases[nodeId]} ($nodeId)'
+                          : nodeId,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (selectedTarget == null || !mounted) {
+      return;
+    }
+
+    final isAll = selectedTarget == allNodesToken;
+    final displayName = aliases[selectedTarget]?.trim().isNotEmpty == true
+        ? aliases[selectedTarget]!
+        : selectedTarget;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (confirmContext) => AlertDialog(
+        title: Text(l10n.clearHistoryTitle),
+        content: Text(
+          isAll
+              ? l10n.clearAllHistoryConfirm
+              : l10n.clearNodeHistoryConfirm(displayName),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(confirmContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(confirmContext).colorScheme.error,
+              foregroundColor: Theme.of(confirmContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(confirmContext).pop(true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      return;
+    }
+
+    final deleted = isAll
+        ? await historyService.clearAllHistory()
+        : await historyService.clearNodeHistory(selectedTarget);
+    if (!mounted) {
+      return;
+    }
+    await _loadHistoryStats();
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(l10n.historyCleared(deleted))),
+      );
   }
 
   Future<void> _toggleBackgroundSync(bool enabled) async {
@@ -365,11 +556,85 @@ class _SettingsScreenState extends State<SettingsScreen>
                   label: Text(l10n.openBatterySettings),
                 ),
               ),
+            const SizedBox(height: 24),
+            Text(
+              l10n.dataAndStorageSection,
+              style: textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              widget.historyService == null
+                  ? l10n.historyStorageUnavailable
+                  : _loadedHistoryStats
+                      ? l10n.historyDatabaseStats(
+                          _formatBytes(_dbSizeBytes),
+                          _readingCount,
+                        )
+                      : '...',
+              style: textTheme.bodySmall?.copyWith(color: mutedColor),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.retentionPolicyLabel,
+              style: textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 6),
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: _showRetentionSheet,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: theme.colorScheme.outlineVariant),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        _retentionLabel(l10n, _retentionDays),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyLarge,
+                      ),
+                    ),
+                    Icon(Icons.arrow_drop_down, color: mutedColor),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: theme.colorScheme.error,
+              ),
+              onPressed: widget.historyService == null
+                  ? null
+                  : _showClearHistoryDialog,
+              icon: const Icon(Icons.delete_outline),
+              label: Text(l10n.clearHistory),
+            ),
           ],
         ),
       ),
     );
   }
+}
+
+String _formatBytes(int bytes) {
+  if (bytes < 1024 * 1024) {
+    final kb = bytes / 1024;
+    return '${kb.toStringAsFixed(kb < 10 ? 1 : 0)} KB';
+  }
+  final mb = bytes / (1024 * 1024);
+  return '${mb.toStringAsFixed(1)} MB';
 }
 
 String _twoDigits(int value) => value.toString().padLeft(2, '0');

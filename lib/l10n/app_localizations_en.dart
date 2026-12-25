@@ -390,6 +390,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openBatterySettingsError => 'Could not open battery settings.';
 
   @override
+  String get dataAndStorageSection => 'Data & Storage';
+
+  @override
+  String historyDatabaseStats(String size, int count) =>
+      'Database: $size • $count readings';
+
+  @override
+  String get retentionPolicyLabel => 'History retention';
+
+  @override
+  String get retentionUnlimited => 'Unlimited';
+
+  @override
+  String retentionDaysOption(int days) => '$days days';
+
+  @override
+  String get clearHistory => 'Clear history';
+
+  @override
+  String get clearHistoryTitle => 'Clear history';
+
+  @override
+  String get clearAllNodes => 'All nodes';
+
+  @override
+  String get clearAllHistoryConfirm =>
+      'Delete all stored readings for every node? This cannot be undone.';
+
+  @override
+  String clearNodeHistoryConfirm(String node) =>
+      'Delete all stored readings for $node? This cannot be undone.';
+
+  @override
+  String historyCleared(int count) => 'Cleared $count readings.';
+
+  @override
+  String get historyStorageUnavailable => 'History database is unavailable.';
+
+  @override
   String get alertsTooltip => 'Alerts';
 
   @override

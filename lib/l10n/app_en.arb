@@ -246,6 +246,39 @@
   "batteryOptimizationNote": "Tip: On Android, disable battery optimization for Sensor Reader if background sync is delayed by the OS.",
   "openBatterySettings": "Open battery settings",
   "openBatterySettingsError": "Could not open battery settings.",
+  "dataAndStorageSection": "Data & Storage",
+  "historyDatabaseStats": "Database: {size} • {count} readings",
+  "@historyDatabaseStats": {
+    "placeholders": {
+      "size": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "retentionPolicyLabel": "History retention",
+  "retentionUnlimited": "Unlimited",
+  "retentionDaysOption": "{days} days",
+  "@retentionDaysOption": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "clearHistory": "Clear history",
+  "clearHistoryTitle": "Clear history",
+  "clearAllNodes": "All nodes",
+  "clearAllHistoryConfirm": "Delete all stored readings for every node? This cannot be undone.",
+  "clearNodeHistoryConfirm": "Delete all stored readings for {node}? This cannot be undone.",
+  "@clearNodeHistoryConfirm": {
+    "placeholders": {
+      "node": { "type": "String" }
+    }
+  },
+  "historyCleared": "Cleared {count} readings.",
+  "@historyCleared": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "historyStorageUnavailable": "History database is unavailable.",
   "alertsTooltip": "Alerts",
   "alertsTitle": "Node Alerts",
   "lowBatteryThresholdLabel": "Low battery alert (%)",

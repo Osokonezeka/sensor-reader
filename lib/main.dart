@@ -13,8 +13,12 @@ Future<void> main() async {
   HistoryService? historyService;
   try {
     historyService = await HistoryService.open();
+    final retentionDays = storageService.loadRetentionDays();
+    if (retentionDays > 0) {
+      await historyService.pruneOlderThanDays(retentionDays);
+    }
   } on Exception {
-    historyService = null;
+    historyService ??= null;
   }
 
   try {

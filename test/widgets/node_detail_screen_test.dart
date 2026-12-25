@@ -62,6 +62,37 @@ class _RecordingHistoryStore implements HistoryStore {
   }
 
   @override
+  Future<int> countReadings() async => readings.length;
+
+  @override
+  Future<int> getDatabaseSizeBytes() async => 0;
+
+  @override
+  Future<List<String>> listNodeIds() async =>
+      readings.map((r) => r.nodeId).toSet().toList()..sort();
+
+  @override
+  Future<int> deleteReadingsOlderThan(int cutoffMs) async {
+    final before = readings.length;
+    readings.removeWhere((r) => r.timestampMs < cutoffMs);
+    return before - readings.length;
+  }
+
+  @override
+  Future<int> deleteReadingsForNode(String nodeId) async {
+    final before = readings.length;
+    readings.removeWhere((r) => r.nodeId == nodeId);
+    return before - readings.length;
+  }
+
+  @override
+  Future<int> clearAllReadings() async {
+    final before = readings.length;
+    readings.clear();
+    return before;
+  }
+
+  @override
   Future<void> close() async {}
 }
 

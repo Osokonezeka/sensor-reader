@@ -95,6 +95,7 @@ class _AppShellState extends State<AppShell> {
           ),
           SettingsScreen(
             storageService: widget.storageService,
+            historyService: widget.historyService,
             themeMode: widget.themeMode,
             autoRefreshEnabled: widget.autoRefreshEnabled,
             refreshIntervalSeconds: widget.refreshIntervalSeconds,
