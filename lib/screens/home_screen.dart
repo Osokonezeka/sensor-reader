@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import '../l10n/api_error_localizer.dart';
 import '../l10n/app_localizations.dart';
 import '../models/gateway_config.dart';
+import '../models/historical_reading.dart';
 import '../models/node.dart';
+import '../models/trend.dart';
 import '../services/api_client.dart';
 import '../services/history_service.dart';
 import '../services/notification_service.dart';
@@ -57,6 +59,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       <String, GatewayNodesResult>{};
   final Map<String, DateTime> _lastSuccessByGateway = <String, DateTime>{};
   final Set<String> _cachedOnlyGateways = <String>{};
+  Map<String, SensorTrendData> _trendsByNode = <String, SensorTrendData>{};
+  int _trendsRequestId = 0;
   DateTime? _lastUpdated;
   bool _isLoading = false;
 
@@ -67,6 +71,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _ownsApiClient = widget.apiClient == null;
     _apiClient = widget.apiClient ?? ApiClient();
     _loadCachedNodes();
+    unawaited(_loadTrends());
     _refresh();
     _syncPolling();
   }
@@ -174,6 +179,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _failedResults.clear();
           _lastSuccessByGateway.clear();
           _cachedOnlyGateways.clear();
+          _trendsByNode = <String, SensorTrendData>{};
           _isLoading = false;
         });
         await widget.storageService.pruneCachedGatewayNodes(const <String>{});
@@ -237,9 +243,59 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
         _isLoading = false;
       });
+      unawaited(_loadTrends());
     } finally {
       _isRefreshing = false;
     }
+  }
+
+  String _trendKey(String gatewayId, String nodeId) => '$gatewayId::$nodeId';
+
+  Future<void> _loadTrends() async {
+    final historyService = widget.historyService;
+    if (historyService == null || _successfulResults.isEmpty) {
+      return;
+    }
+
+    final requestId = ++_trendsRequestId;
+    final entries = <(String, Node)>[];
+    for (final result in _successfulResults.values) {
+      for (final node in result.nodes.values) {
+        entries.add((result.gateway.id, node));
+      }
+    }
+
+    final nextTrends = <String, SensorTrendData>{};
+    try {
+      for (final entry in entries) {
+        final primary = findPrimarySensor(entry.$2);
+        if (primary == null) {
+          continue;
+        }
+        final recent = await historyService.getRecentReadings(
+          nodeId: entry.$2.nodeId,
+          sensorId: primary.sensorId,
+          type: primary.reading.type,
+          window: defaultSparklineWindow,
+        );
+        if (!mounted || requestId != _trendsRequestId) {
+          return;
+        }
+        nextTrends[_trendKey(entry.$1, entry.$2.nodeId)] = SensorTrendData(
+          direction: computeTrendDirection(recent),
+          readings: recent,
+        );
+      }
+    } on Exception {
+      return;
+    }
+
+    if (!mounted || requestId != _trendsRequestId) {
+      return;
+    }
+    setState(() {
+      _trendsByNode = nextTrends;
+    });
   }
 
   Future<void> _saveHistory(List<GatewayNodesResult> results) async {
@@ -388,6 +444,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     for (final entry in nodeEntries) {
       final gatewayId = entry.$1.id;
+      final trend = _trendsByNode[_trendKey(gatewayId, entry.$2.nodeId)];
       items.add(
         NodeCard(
           node: entry.$2,
@@ -396,6 +453,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           isStale: _failedResults.containsKey(gatewayId) ||
               _cachedOnlyGateways.contains(gatewayId),
           lastSuccessAt: _lastSuccessByGateway[gatewayId],
+          primaryTrend: trend?.direction,
+          sparklineReadings: trend?.readings ?? const <HistoricalReading>[],
           onTap: () => _openNodeDetail(entry.$1, entry.$2),
         ),
       );

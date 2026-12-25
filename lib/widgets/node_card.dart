@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/historical_reading.dart';
 import '../models/node.dart';
 import '../models/node_health.dart';
 import '../models/sensor_reading.dart';
+import '../models/trend.dart';
 import 'health_colors.dart';
+import 'mini_sparkline.dart';
 
 class NodeCard extends StatelessWidget {
   static const Set<String> _primaryUnits = <String>{'°C', '%RH', 'hPa'};
@@ -15,6 +18,8 @@ class NodeCard extends StatelessWidget {
   final String? alias;
   final bool isStale;
   final DateTime? lastSuccessAt;
+  final TrendDirection? primaryTrend;
+  final List<HistoricalReading> sparklineReadings;
   final VoidCallback? onTap;
 
   const NodeCard({
@@ -24,6 +29,8 @@ class NodeCard extends StatelessWidget {
     this.alias,
     this.isStale = false,
     this.lastSuccessAt,
+    this.primaryTrend,
+    this.sparklineReadings = const <HistoricalReading>[],
     this.onTap,
   });
 
@@ -50,6 +57,7 @@ class NodeCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primaryReadings = _extractPrimaryReadings();
+    final primaryRef = findPrimarySensor(node);
     final batteryPct = node.batteryPercent.round();
     final batteryColor = batteryColorFor(
       classifyBatteryLevel(node.batteryPercent),
@@ -115,14 +123,26 @@ class NodeCard extends StatelessWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   )
-                else
+                else ...<Widget>[
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: primaryReadings
-                        .map((reading) => _ReadingHighlight(reading: reading))
+                        .map(
+                          (reading) => _ReadingHighlight(
+                            reading: reading,
+                            trend: identical(reading, primaryRef?.reading)
+                                ? primaryTrend
+                                : null,
+                          ),
+                        )
                         .toList(),
                   ),
+                  if (sparklineReadings.length >= 2) ...<Widget>[
+                    const SizedBox(height: 10),
+                    MiniSparkline(readings: sparklineReadings),
+                  ],
+                ],
                 const SizedBox(height: 12),
                 Row(
                   children: <Widget>[
@@ -184,12 +204,17 @@ class NodeCard extends StatelessWidget {
 
 class _ReadingHighlight extends StatelessWidget {
   final SensorReading reading;
+  final TrendDirection? trend;
 
-  const _ReadingHighlight({required this.reading});
+  const _ReadingHighlight({
+    required this.reading,
+    this.trend,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final unit = reading.displayUnit;
 
     return Container(
@@ -209,9 +234,43 @@ class _ReadingHighlight extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
+          if (trend != null) ...<Widget>[
+            const SizedBox(width: 4),
+            Icon(
+              _trendIcon(trend!),
+              size: 16,
+              color: _trendColor(trend!, theme.colorScheme, isDark: isDark),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  IconData _trendIcon(TrendDirection direction) {
+    switch (direction) {
+      case TrendDirection.rising:
+        return Icons.north_east;
+      case TrendDirection.falling:
+        return Icons.south_east;
+      case TrendDirection.stable:
+        return Icons.east;
+    }
+  }
+
+  Color _trendColor(
+    TrendDirection direction,
+    ColorScheme colorScheme, {
+    required bool isDark,
+  }) {
+    switch (direction) {
+      case TrendDirection.rising:
+        return isDark ? Colors.orangeAccent : Colors.deepOrange;
+      case TrendDirection.falling:
+        return isDark ? Colors.lightBlueAccent : Colors.blue;
+      case TrendDirection.stable:
+        return colorScheme.onSurfaceVariant;
+    }
   }
 
   IconData _readingIcon(String unit) {
