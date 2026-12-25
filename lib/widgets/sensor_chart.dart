@@ -1,8 +1,24 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/historical_reading.dart';
+
+const Duration chartGapThreshold = Duration(minutes: 30);
+
+class AxisBounds {
+  final double minY;
+  final double maxY;
+  final double interval;
+
+  const AxisBounds({
+    required this.minY,
+    required this.maxY,
+    required this.interval,
+  });
+}
 
 class SensorStats {
   final double min;
@@ -37,6 +53,61 @@ class SensorStats {
       average: sum / readings.length,
     );
   }
+}
+
+List<FlSpot> buildChartSpots(
+  List<HistoricalReading> readings, {
+  Duration gapThreshold = chartGapThreshold,
+}) {
+  if (readings.isEmpty) {
+    return const <FlSpot>[];
+  }
+  final thresholdMs = gapThreshold.inMilliseconds;
+  final spots = <FlSpot>[];
+  for (var i = 0; i < readings.length; i++) {
+    final current = readings[i];
+    if (i > 0 &&
+        current.timestampMs - readings[i - 1].timestampMs > thresholdMs) {
+      spots.add(FlSpot.nullSpot);
+    }
+    spots.add(FlSpot(current.timestampMs.toDouble(), current.value));
+  }
+  return spots;
+}
+
+AxisBounds computeNiceYBounds(double dataMin, double dataMax) {
+  final rawRange = dataMax - dataMin;
+  if (rawRange <= 0) {
+    final center = dataMin.roundToDouble();
+    return AxisBounds(minY: center - 2, maxY: center + 2, interval: 1);
+  }
+
+  final paddedRange = rawRange * 1.25;
+  final step = _niceStep(paddedRange / 4);
+  final pad = rawRange * 0.125;
+  var minY = ((dataMin - pad) / step).floorToDouble() * step;
+  var maxY = ((dataMax + pad) / step).ceilToDouble() * step;
+  if (minY == maxY) {
+    minY -= step;
+    maxY += step;
+  }
+  return AxisBounds(minY: minY, maxY: maxY, interval: step);
+}
+
+double _niceStep(double rawStep) {
+  final exponent = (math.log(rawStep) / math.ln10).floor();
+  final magnitude = math.pow(10, exponent).toDouble();
+  final normalized = rawStep / magnitude;
+  if (normalized <= 1) {
+    return magnitude;
+  }
+  if (normalized <= 2) {
+    return 2 * magnitude;
+  }
+  if (normalized <= 5) {
+    return 5 * magnitude;
+  }
+  return 10 * magnitude;
 }
 
 class SensorChart extends StatelessWidget {
@@ -104,23 +175,20 @@ class SensorChart extends StatelessWidget {
     final minX = readings.first.timestampMs.toDouble();
     final maxX = readings.last.timestampMs.toDouble();
     final xSpan = maxX - minX;
-    final ySpread = stats.max - stats.min;
-    final yPadding = ySpread == 0 ? 1.0 : ySpread * 0.15;
-    final minY = stats.min - yPadding;
-    final maxY = stats.max + yPadding;
+    final bounds = computeNiceYBounds(stats.min, stats.max);
     final xInterval = xSpan / 3;
-
-    final spots =
-        readings.map((r) => FlSpot(r.timestampMs.toDouble(), r.value)).toList();
+    final xEdgeTolerance = xInterval * 0.25;
+    final spots = buildChartSpots(readings);
 
     return LineChart(
       LineChartData(
         minX: minX,
         maxX: maxX,
-        minY: minY,
-        maxY: maxY,
+        minY: bounds.minY,
+        maxY: bounds.maxY,
         gridData: FlGridData(
           show: true,
+          horizontalInterval: bounds.interval,
           getDrawingHorizontalLine: (_) => FlLine(
             color: colorScheme.outlineVariant,
             strokeWidth: 1,
@@ -141,17 +209,25 @@ class SensorChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 56,
-              getTitlesWidget: (value, _) {
+              reservedSize: 60,
+              interval: bounds.interval,
+              getTitlesWidget: (value, meta) {
+                final isEdge = (value - meta.min).abs() < 1e-6 ||
+                    (value - meta.max).abs() < 1e-6;
+                if (isEdge) {
+                  return const SizedBox.shrink();
+                }
                 final suffix = unit.isEmpty ? '' : ' $unit';
                 return Padding(
-                  padding: const EdgeInsets.only(right: 4),
+                  padding: const EdgeInsets.only(right: 6),
                   child: Text(
                     '${_formatValue(value)}$suffix',
                     style: TextStyle(
                       fontSize: 10,
                       color: colorScheme.onSurfaceVariant,
                     ),
+                    maxLines: 1,
+                    softWrap: false,
                     overflow: TextOverflow.ellipsis,
                   ),
                 );
@@ -163,7 +239,12 @@ class SensorChart extends StatelessWidget {
               showTitles: true,
               reservedSize: 28,
               interval: xInterval,
-              getTitlesWidget: (value, _) {
+              getTitlesWidget: (value, meta) {
+                final isEdge = (value - meta.min).abs() < xEdgeTolerance ||
+                    (value - meta.max).abs() < xEdgeTolerance;
+                if (isEdge) {
+                  return const SizedBox.shrink();
+                }
                 final dt = DateTime.fromMillisecondsSinceEpoch(
                   value.round(),
                   isUtc: true,
@@ -176,6 +257,8 @@ class SensorChart extends StatelessWidget {
                       fontSize: 10,
                       color: colorScheme.onSurfaceVariant,
                     ),
+                    maxLines: 1,
+                    softWrap: false,
                   ),
                 );
               },
@@ -211,7 +294,23 @@ class SensorChart extends StatelessWidget {
             isCurved: false,
             color: colorScheme.primary,
             barWidth: 2.5,
-            dotData: FlDotData(show: readings.length <= 24),
+            dotData: FlDotData(
+              show: true,
+              checkToShowDot: (spot, barData) {
+                if (readings.length <= 24) {
+                  return true;
+                }
+                final idx = barData.spots.indexOf(spot);
+                if (idx == -1) {
+                  return false;
+                }
+                final prevNull =
+                    idx == 0 || barData.spots[idx - 1] == FlSpot.nullSpot;
+                final nextNull = idx == barData.spots.length - 1 ||
+                    barData.spots[idx + 1] == FlSpot.nullSpot;
+                return prevNull && nextNull;
+              },
+            ),
             belowBarData: BarAreaData(
               show: true,
               color: colorScheme.primary.withAlpha(isDark ? 45 : 30),

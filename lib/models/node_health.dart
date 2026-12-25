@@ -42,3 +42,31 @@ SignalQuality classifySignalQuality(double snrDb) {
   }
   return SignalQuality.poor;
 }
+
+String formatUptime(int seconds) {
+  if (seconds <= 0) {
+    return '0s';
+  }
+  final days = seconds ~/ 86400;
+  final hours = (seconds % 86400) ~/ 3600;
+  final minutes = (seconds % 3600) ~/ 60;
+  final secs = seconds % 60;
+
+  if (days > 0) {
+    final parts = <String>['${days}d'];
+    if (hours > 0) {
+      parts.add('${hours}h');
+    }
+    if (minutes > 0) {
+      parts.add('${minutes}m');
+    }
+    return parts.join(' ');
+  }
+  if (hours > 0) {
+    return minutes > 0 ? '${hours}h ${minutes}m' : '${hours}h';
+  }
+  if (minutes > 0) {
+    return '${minutes}m';
+  }
+  return '${secs}s';
+}

@@ -103,6 +103,7 @@ abstract class AppLocalizations {
   String get signalAcceptable;
   String get signalPoor;
   String get sensorsSection;
+  String get technicalDetailsSection;
   String sensorIdLabel(String sensorId);
   String sensorReadingLine(
     String name,

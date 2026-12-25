@@ -141,6 +141,7 @@
   "signalAcceptable": "Acceptable",
   "signalPoor": "Poor",
   "sensorsSection": "Sensors",
+  "technicalDetailsSection": "Technical details",
   "sensorIdLabel": "Sensor ID: {sensorId}",
   "@sensorIdLabel": {
     "placeholders": {
